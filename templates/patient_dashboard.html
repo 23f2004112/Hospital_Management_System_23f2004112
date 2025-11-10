@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Welcome, Patient</h3>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Departments</strong></div>
+      <div class="card-body">
+        <div class="d-grid gap-2">
+          <a class="btn btn-outline-primary" href="{{ url_for('departments') }}">Cardiology — view details</a>
+          <a class="btn btn-outline-primary" href="{{ url_for('departments') }}">Oncology — view details</a>
+          <a class="btn btn-outline-primary" href="{{ url_for('departments') }}">Orthopedics — view details</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Upcoming Appointments</strong></div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>Doctor</th><th>Dept</th><th>Date</th><th>Time</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>Dr. Abode</td><td>Cardiology</td><td>24/01/2025</td><td>09:30</td>
+                <td><a class="btn btn-danger btn-sm">cancel</a></td></tr>
+          </tbody>
+        </table>
+        <a class="btn btn-success" href="{{ url_for('doctor_availability') }}">Book New Appointment</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

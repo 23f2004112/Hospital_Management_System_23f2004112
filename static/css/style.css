@@ -1,0 +1,4 @@
+body { background: #f7f9fc; }
+.card { border: 0; }
+.card-header { background: #ffffff; font-weight: 600; }
+.table > :not(caption) > * > * { vertical-align: middle; }

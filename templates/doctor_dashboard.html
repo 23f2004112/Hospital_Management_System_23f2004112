@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Welcome, Doctor</h3>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Upcoming Appointments</strong></div>
+      <div class="card-body">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>ID</th><th>Patient</th><th>Date</th><th>Time</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>1001</td><td>Ms. Abcde</td><td>24/01/2025</td><td>09:30</td>
+                <td>
+                  <a class="btn btn-success btn-sm">mark done</a>
+                  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('patient_history') }}">view history</a>
+                </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Provide Availability</strong></div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">Demo grid – no save in front-end mode.</p>
+        <a class="btn btn-primary" href="{{ url_for('doctor_availability') }}">Open Availability Grid</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

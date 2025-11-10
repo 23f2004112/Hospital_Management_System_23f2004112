@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Welcome, Admin</h3>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Registered Doctors</strong>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('departments') }}">Departments</a>
+      </div>
+      <div class="card-body">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>#</th><th>Name</th><th>Dept</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Dr. Abode</td><td>Cardiology</td>
+              <td>
+                <a class="btn btn-warning btn-sm">edit</a>
+                <a class="btn btn-danger btn-sm">delete</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability') }}">availability</a>
+              </td></tr>
+            <tr><td>2</td><td>Dr. Mnop</td><td>Oncology</td>
+              <td>
+                <a class="btn btn-warning btn-sm">edit</a>
+                <a class="btn btn-danger btn-sm">delete</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability') }}">availability</a>
+              </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header"><strong>Registered Patients</strong></div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>#</th><th>Name</th><th>Contact</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Ms. Abcde</td><td>+49 170 000</td>
+              <td><a class="btn btn-info btn-sm" href="{{ url_for('patient_history') }}">history</a></td></tr>
+            <tr><td>2</td><td>Ms. Pqrst</td><td>+49 170 111</td>
+              <td><a class="btn btn-info btn-sm" href="{{ url_for('patient_history') }}">history</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-header"><strong>Upcoming Appointments</strong></div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Dept</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>1001</td><td>Ms. Abcde</td><td>Dr. Abode</td><td>Cardiology</td><td>24/01/2025</td><td>08:00–12:00</td>
+                <td><span class="badge bg-success">booked</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

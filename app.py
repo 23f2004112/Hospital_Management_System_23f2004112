@@ -1,6 +1,13 @@
 from flask import Flask, render_template, request, redirect, url_for
+from flask_sqlalchemy import SQLAlchemy
+
 
 app = Flask(__name__)
+app.secret_key='the_secret key'
+app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///hospital.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db = SQLAlchemy(app)
 
 @app.route('/')
 @app.route('/login')
@@ -46,7 +53,7 @@ def doctor_availability():
 def departments():
     return render_template('departments.html')
 
-
+from models import User, Doctor
 
 if __name__ == '__main__':
     app.run(debug=True)

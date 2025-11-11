@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">Doctor's Availability (Demo)</h4>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p class="text-muted small">7-day grid as per wireframe (buttons are static in front-end mode).</p>
+    <div class="table-responsive">
+      <table class="table table-bordered text-center align-middle small">
+        <thead>
+          <tr><th>Date</th><th>08:00–12:00</th><th>12:00–16:00</th><th>16:00–20:00</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>24/01/2025</td><td><button class="btn btn-sm btn-outline-success">free</button></td><td><button class="btn btn-sm btn-outline-success">free</button></td><td><button class="btn btn-sm btn-outline-danger">busy</button></td></tr>
+          <tr><td>25/01/2025</td><td><button class="btn btn-sm btn-outline-danger">busy</button></td><td><button class="btn btn-sm btn-outline-success">free</button></td><td><button class="btn btn-sm btn-outline-success">free</button></td></tr>
+          <tr><td>26/01/2025</td><td><button class="btn btn-sm btn-outline-success">free</button></td><td><button class="btn btn-sm btn-outline-success">free</button></td><td><button class="btn btn-sm btn-outline-success">free</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <a class="btn btn-success">Book</a>
+    <a class="btn btn-secondary" href="{{ url_for('patient_dashboard') }}">Go Back</a>
+  </div>
+</div>
+{% endblock %}

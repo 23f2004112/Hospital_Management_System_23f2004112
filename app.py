@@ -117,6 +117,27 @@ def doctor_availability():
 def departments():
     return render_template('departments.html')
 
+# DOCTOR SPECIFIC ROUTE
+
+@app.route('/doctor/update_specialization', methods=['GET', 'POST'])
+def update_specialization():
+    # only logged in doctors can update their specialization
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+
+    if request.method == 'POST':
+        # get new specialization from the form
+        new_specialization = request.form.get('specialization')
+        doctor.specialization = new_specialization
+        db.session.commit()
+        return redirect(url_for('doctor_dashboard'))
+
+    # GET → show the form with current specialization
+    return render_template('update_specialization.html', doctor=doctor)
+
+
 # ---------- Initialize Tables ----------
 with app.app_context():
     db.create_all()

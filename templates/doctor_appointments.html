@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+
+  <h3>Your Appointments</h3>
+
+  <table class="table table-bordered table-hover">
+    <thead class="table-dark">
+      <tr>
+        <th>Patient Name</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for appt in appointments %}
+      <tr>
+        <td>{{ appt.patient.full_name }}</td>
+        <td>{{ appt.date }}</td>
+        <td>{{ appt.time }}</td>
+        <td>{{ appt.status }}</td>
+        <td>
+          {% if appt.status != "done" %}
+            <a href="{{ url_for('mark_done', id=appt.appointment_id) }}" class="btn btn-success btn-sm">Mark Done</a>
+          {% else %}
+            Completed
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+
+</div>
+{% endblock %}

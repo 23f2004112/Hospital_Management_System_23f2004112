@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+
+        <h4 class="mb-3">Book Appointment</h4>
+
+        <form method="POST" action="{{ url_for('book_appointment') }}">
+          
+          <!-- Doctor Dropdown -->
+          <div class="mb-3">
+            <label class="form-label">Select Doctor</label>
+            <select class="form-select" name="doctor_id" required>
+              {% for d in doctors %}
+                <option value="{{ d.doctor_id }}">
+                  {{ d.doctor_name }} ({{ d.specialization if d.specialization else 'No specialization' }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Date -->
+          <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" name="date" class="form-control" required>
+          </div>
+
+          <!-- Time -->
+          <div class="mb-3">
+            <label class="form-label">Time</label>
+            <input type="time" name="time" class="form-control" required>
+          </div>
+
+          <button class="btn btn-success w-100">Book Appointment</button>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for
 from flask import session
-from models import User, Doctor
+from models import User, Doctor, Appointment
 from database import db
 
 #setting up the name and configurations
@@ -105,13 +105,81 @@ def patient_dashboard():
 
 
 # ---------- Detail / utility pages (UI only) ----------
-@app.route('/patients/history')
+@app.route('/patient/history')
 def patient_history():
-    return render_template('patient_history.html')
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return redirect(url_for('login'))
+
+    history = Appointment.query.filter_by(patient_id=session['user_id']).all()
+
+    return render_template('patient_history.html', history=history)
+
+# PATIENT BOOKING APPOINTMENTS
+@app.route("/book", methods=["GET"])
+def book_appointment_page():
+    if "user_id" not in session or session["role"] != "patient":
+        return redirect(url_for("login"))
+
+    # fetch all doctors to show in dropdown
+    doctors = Doctor.query.all()
+    return render_template("book_appointment.html", doctors=doctors)
+
+
+@app.route('/patient/book_appointment', methods=['GET', 'POST'])
+def book_appointment():
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return redirect(url_for('login'))
+
+    # fetch all doctors to show in dropdown
+    doctors = Doctor.query.all()
+
+    if request.method == 'POST':
+        doctor_id = request.form.get('doctor_id')
+        date = request.form.get('date')
+        time = request.form.get('time')
+
+        new_appt = Appointment(
+            doctor_id=doctor_id,
+            patient_id=session['user_id'],
+            date=date,
+            time=time,
+            status="booked"
+        )
+
+        db.session.add(new_appt)
+        db.session.commit()
+
+        return redirect(url_for('patient_dashboard'))
+
+    return render_template('book_appointment.html', doctors=doctors)
+
 
 @app.route('/doctors/availability')
 def doctor_availability():
     return render_template('doctor_availability.html')
+
+@app.route('/doctor/appointments')
+def doctor_appointments():
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+    appointments = Appointment.query.filter_by(doctor_id=doctor.doctor_id).all()
+
+    return render_template('doctor_appointments.html', appointments=appointments)
+
+@app.route('/doctor/mark_done/<int:id>')
+def mark_done(id):
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    appt = Appointment.query.get(id)
+    appt.status = "done"
+    db.session.commit()
+
+    return redirect(url_for('doctor_appointments'))
+
+
 
 @app.route('/departments')
 def departments():
@@ -147,11 +215,26 @@ def admin_doctors():
 
     return render_template('admin_doctors.html', doctors=doctors)
 
+@app.route('/admin/patients')
+def admin_patients():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    # Fetch all users who registered as patients
+    patients = User.query.filter_by(role='patient').all()
+
+    return render_template('admin_patients.html', patients=patients)
+
+
 
 # ---------- Initialize Tables ----------
 with app.app_context():
+    print(User.query.all())
+
+with app.app_context():
     db.create_all()
     print("Database initialized successfully!")
+
 
 if __name__ == '__main__':
     app.run(debug=True)

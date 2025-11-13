@@ -8,7 +8,8 @@
       <div class="card-header d-flex justify-content-between align-items-center">
         <strong>Registered Doctors</strong>
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('departments') }}">Departments</a><br>
-        <a class="btn btn-primary" href="{{ url_for('admin_doctors') }}">View All Doctors</a>
+        <a class="btn btn-primary" href="{{ url_for('admin_doctors') }}">View All Doctors</a><br>
+        <a href="{{ url_for('admin_patients') }}" class="btn btn-info">View All Patients</a>
       </div>
       <div class="card-body">
         <table class="table table-sm align-middle">

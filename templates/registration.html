@@ -5,25 +5,25 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <h4 class="mb-3">Register</h4>
-        <form>
+        <form method="post" action="{{ url_for('register') }}">
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label">Full Name</label>
-              <input class="form-control">
+              <input class="form-control" name="full_name">
             </div>
             <div class="col-md-6">
               <label class="form-label">Email</label>
-              <input type="email" class="form-control">
+              <input type="email" class="form-control" name="email">
             </div>
             <div class="col-md-6">
               <label class="form-label">Password</label>
-              <input type="password" class="form-control">
+              <input type="password" class="form-control" name="password">
             </div>
             <div class="col-md-6">
               <label class="form-label">Role</label>
-              <select class="form-select">
-                <option>Patient</option>
-                <option>Doctor</option>
+              <select class="form-select" name="role">
+                <option value="patient">Patient</option>
+                <option value="doctor">Doctor</option>
               </select>
             </div>
           </div>

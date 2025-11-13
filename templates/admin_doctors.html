@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+
+  <h3 class="mb-3">All Registered Doctors</h3>
+
+  <table class="table table-hover table-bordered">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Specialization</th>
+        <th>User Email</th>
+        <th>Joined On</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for doctor in doctors %}
+      <tr>
+        <td>{{ doctor.doctor_id }}</td>
+        <td>{{ doctor.doctor_name }}</td>
+        <td>{{ doctor.specialization if doctor.specialization else "Not set yet" }}</td>
+        <td>{{ doctor.user.email_id }}</td>
+        <td>{{ doctor.joined_on }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</div>
+{% endblock %}

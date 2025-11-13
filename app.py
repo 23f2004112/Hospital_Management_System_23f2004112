@@ -18,7 +18,7 @@ def login():
     # if it's a POST request, means user clicked on the login button
     if request.method == 'POST':
         # grabbing login details from the form
-        email_id = request.form.get('username')
+        email_id = request.form.get('email_id')
         password = request.form.get('password')
 
         # checking if user with given credentials exists
@@ -136,6 +136,16 @@ def update_specialization():
 
     # GET → show the form with current specialization
     return render_template('update_specialization.html', doctor=doctor)
+
+@app.route('/admin/doctors')
+def admin_doctors():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    # fetch all doctors with their linked user (so we can show names, emails)
+    doctors = Doctor.query.all()
+
+    return render_template('admin_doctors.html', doctors=doctors)
 
 
 # ---------- Initialize Tables ----------

@@ -3,66 +3,111 @@
 <h3 class="mb-3">Welcome, Admin</h3>
 
 <div class="row g-4">
+
+  <!-- DOCTORS CARD -->
   <div class="col-lg-6">
     <div class="card h-100 shadow-sm">
       <div class="card-header d-flex justify-content-between align-items-center">
         <strong>Registered Doctors</strong>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('departments') }}">Departments</a><br>
-        <a class="btn btn-primary" href="{{ url_for('admin_doctors') }}">View All Doctors</a><br>
-        <a href="{{ url_for('admin_patients') }}" class="btn btn-info">View All Patients</a>
+        <div>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('departments') }}">Departments</a>
+          <a class="btn btn-sm btn-info" href="{{ url_for('admin_patients') }}">Patients</a>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('admin_doctors') }}">All Doctors</a>
+          <a class="btn btn-sm btn-success" href="{{ url_for('add_doctor') }}">Add</a>
+        </div>
       </div>
+
       <div class="card-body">
         <table class="table table-sm align-middle">
-          <thead><tr><th>#</th><th>Name</th><th>Dept</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Dept</th><th>Actions</th></tr>
+          </thead>
           <tbody>
-            <tr><td>1</td><td>Dr. Abode</td><td>Cardiology</td>
+            {% for d in doctors %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>Dr. {{ d.doctor_name }}</td>
+              <td>{{ d.department }}</td>
               <td>
-                <a class="btn btn-warning btn-sm">edit</a>
-                <a class="btn btn-danger btn-sm">delete</a>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability') }}">availability</a>
-              </td></tr>
-            <tr><td>2</td><td>Dr. Mnop</td><td>Oncology</td>
-              <td>
-                <a class="btn btn-warning btn-sm">edit</a>
-                <a class="btn btn-danger btn-sm">delete</a>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability') }}">availability</a>
-              </td></tr>
+                <a class="btn btn-warning btn-sm" href="{{ url_for('edit_doctor', doctor_id=d.doctor_id) }}">edit</a>
+                <a class="btn btn-danger btn-sm" href="{{ url_for('delete_doctor', doctor_id=d.doctor_id) }}">delete</a>
+                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability', doctor_id=d.doctor_id) }}">availability</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No doctors found.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <!-- PATIENTS CARD -->
   <div class="col-lg-6">
     <div class="card h-100 shadow-sm">
       <div class="card-header"><strong>Registered Patients</strong></div>
       <div class="card-body">
         <table class="table table-sm">
-          <thead><tr><th>#</th><th>Name</th><th>Contact</th><th>Actions</th></tr></thead>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Email</th><th>Actions</th></tr>
+          </thead>
           <tbody>
-            <tr><td>1</td><td>Ms. Abcde</td><td>+49 170 000</td>
-              <td><a class="btn btn-info btn-sm" href="{{ url_for('patient_history') }}">history</a></td></tr>
-            <tr><td>2</td><td>Ms. Pqrst</td><td>+49 170 111</td>
-              <td><a class="btn btn-info btn-sm" href="{{ url_for('patient_history') }}">history</a></td></tr>
+            {% for p in patients %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ p.full_name }}</td>
+              <td>{{ p.email_id }}</td>
+              <td>
+                <a class="btn btn-info btn-sm" href="{{ url_for('patient_history', patient_id=p.user_id) }}">
+                  history
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No patients found.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <!-- APPOINTMENTS CARD -->
   <div class="col-12">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Upcoming Appointments</strong></div>
       <div class="card-body">
         <table class="table table-sm">
-          <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Dept</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+          <thead>
+            <tr>
+              <th>ID</th><th>Patient</th><th>Doctor</th><th>Dept</th>
+              <th>Date</th><th>Time</th><th>Status</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td>1001</td><td>Ms. Abcde</td><td>Dr. Abode</td><td>Cardiology</td><td>24/01/2025</td><td>08:00–12:00</td>
-                <td><span class="badge bg-success">booked</span></td></tr>
+            {% for a in appointments %}
+            <tr>
+              <td>{{ a.appointment_id }}</td>
+              <td>{{ a.patient.full_name }}</td>
+              <td>Dr. {{ a.doctor.doctor_name }}</td>
+              <td>{{ a.doctor.department }}</td>
+              <td>{{ a.date }}</td>
+              <td>{{ a.time_slot }}</td>
+              <td>
+                <span class="badge bg-{{ 'success' if a.status=='Booked' else 'secondary' }}">
+                  {{ a.status }}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted">No appointments yet.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
+
 </div>
 {% endblock %}

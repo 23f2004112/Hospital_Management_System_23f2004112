@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for
 from flask import session
-from models import User, Doctor, Appointment
+from models import User, Doctor, Appointment,Treatment
 from database import db
 
 #setting up the name and configurations
@@ -15,21 +15,20 @@ db.init_app(app)
 @app.route('/')
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    # if it's a POST request, means user clicked on the login button
     if request.method == 'POST':
-        # grabbing login details from the form
         email_id = request.form.get('email_id')
         password = request.form.get('password')
 
-        # checking if user with given credentials exists
         user = User.query.filter_by(email_id=email_id, password=password).first()
 
+        #  BLACKLIST CHECK 
+        if user and not user.is_active:
+            return render_template('login.html', error="Your account is blacklisted.")
+
         if user:
-            # storing login info in session for further access
             session['user_id'] = user.user_id
             session['role'] = user.role
 
-            # redirecting based on user role
             if user.role == 'admin':
                 return redirect(url_for('admin_dashboard'))
             elif user.role == 'doctor':
@@ -37,11 +36,10 @@ def login():
             else:
                 return redirect(url_for('patient_dashboard'))
         else:
-            # if credentials are wrong, show same page with an error
             return render_template('login.html', error="Invalid email or password!")
 
-    # if it's just a normal GET request, show the login page
     return render_template('login.html')
+
 
 
 # ---------------- Registration Route ----------------
@@ -53,7 +51,7 @@ def register():
         full_name = request.form.get('full_name')
         email_id = request.form.get('email')
         password = request.form.get('password')
-        role = request.form.get('role')
+        role = 'patient'
 
         # checking if someone already registered with this email
         existing_user = User.query.filter_by(email_id=email_id).first()
@@ -83,9 +81,18 @@ def register():
     return render_template('registration.html')
 
 # DASHBOARDS
-@app.route('/dashboard/admin')
-def admin_dashboard():
-    return render_template('admin_dashboard.html')
+# @app.route('/dashboard/admin')
+# def admin_dashboard():
+#     doctors = Doctor.query.all()
+#     patients = User.query.filter_by(role='patient').all()
+#     appointments = Appointment.query.order_by(Appointment.date).all()
+
+#     return render_template(
+#         'admin_dashboard.html',
+#         doctors=doctors,
+#         patients=patients,
+#         appointments=appointments
+#     )
 
 @app.route('/dashboard/doctor')
 def doctor_dashboard():
@@ -114,17 +121,8 @@ def patient_history():
 
     return render_template('patient_history.html', history=history)
 
-# PATIENT BOOKING APPOINTMENTS
-@app.route("/book", methods=["GET"])
-def book_appointment_page():
-    if "user_id" not in session or session["role"] != "patient":
-        return redirect(url_for("login"))
 
-    # fetch all doctors to show in dropdown
-    doctors = Doctor.query.all()
-    return render_template("book_appointment.html", doctors=doctors)
-
-
+#Patient's book ing appointments
 @app.route('/patient/book_appointment', methods=['GET', 'POST'])
 def book_appointment():
     if 'user_id' not in session or session.get('role') != 'patient':
@@ -158,15 +156,6 @@ def book_appointment():
 def doctor_availability():
     return render_template('doctor_availability.html')
 
-@app.route('/doctor/appointments')
-def doctor_appointments():
-    if 'user_id' not in session or session.get('role') != 'doctor':
-        return redirect(url_for('login'))
-
-    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
-    appointments = Appointment.query.filter_by(doctor_id=doctor.doctor_id).all()
-
-    return render_template('doctor_appointments.html', appointments=appointments)
 
 @app.route('/doctor/mark_done/<int:id>')
 def mark_done(id):
@@ -205,36 +194,258 @@ def update_specialization():
     # GET → show the form with current specialization
     return render_template('update_specialization.html', doctor=doctor)
 
+#doctor can view all the appointments
+@app.route('/doctor/appointments')
+def doctor_appointments():
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+    appointments = Appointment.query.filter_by(doctor_id=doctor.doctor_id).all()
+
+    return render_template('doctor_appointments.html', appointments=appointments)
+
+
+    return render_template('admin_doctors.html', doctors=doctors)
+
+# @app.route('/admin/add_doctor', methods=['GET', 'POST'])
+# def add_doctor():
+#     if 'role' not in session or session['role'] != 'admin':
+#         return redirect(url_for('login'))
+
+#     if request.method == 'POST':
+#         full_name = request.form.get('full_name')
+#         email_id = request.form.get('email_id')
+#         password = request.form.get('password')
+#         specialization = request.form.get('specialization')
+
+#         # Creating user entry for doctor (role = doctor)
+#         new_user = User(
+#             full_name=full_name,
+#             email_id=email_id,
+#             password=password,
+#             role="doctor"
+#         )
+#         db.session.add(new_user)
+#         db.session.commit()
+
+#         # Creating doctor profile linked to user table
+#         new_doc = Doctor(
+#             doctor_name=full_name,
+#             specialization=specialization,
+#             user_id=new_user.user_id
+#         )
+#         db.session.add(new_doc)
+#         db.session.commit()
+
+#         return redirect(url_for('admin_doctors'))
+
+#     return render_template('admin_add_doctor.html')
+
+# @app.route('/admin/patients')
+# def admin_patients():
+#     if 'user_id' not in session or session.get('role') != 'admin':
+#         return redirect(url_for('login'))
+
+#     # Fetch all users who registered as patients
+#     patients = User.query.filter_by(role='patient').all()
+
+#     return render_template('admin_patients.html', patients=patients)
+
+# @app.route('/admin/doctors')
+# def admin_doctors():
+#     doctors = Doctor.query.all()
+#     return render_template("admin_doctors.html", doctors=doctors)
+
+
+# ---------------------- ADMIN ROUTES ----------------------
+
+# ADMIN DASHBOARD
+@app.route('/dashboard/admin')
+def admin_dashboard():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    doctors = Doctor.query.all()
+    patients = User.query.filter_by(role='patient').all()
+    appointments = Appointment.query.order_by(Appointment.date).all()
+
+    return render_template(
+        'admin_dashboard.html',
+        doctors=doctors,
+        patients=patients,
+        appointments=appointments
+    )
+
+
+# VIEW ALL DOCTORS
 @app.route('/admin/doctors')
 def admin_doctors():
     if 'user_id' not in session or session.get('role') != 'admin':
         return redirect(url_for('login'))
 
-    # fetch all doctors with their linked user (so we can show names, emails)
-    doctors = Doctor.query.all()
+    q = request.args.get('q', '')
 
-    return render_template('admin_doctors.html', doctors=doctors)
+    if q:
+        doctors = Doctor.query.filter(
+            (Doctor.doctor_name.ilike(f"%{q}%")) |
+            (Doctor.specialization.ilike(f"%{q}%"))
+        ).all()
+    else:
+        doctors = Doctor.query.all()
 
+    return render_template("admin_doctors.html", doctors=doctors, q=q)
+
+
+
+# ADD DOCTOR
+@app.route('/admin/add_doctor', methods=['GET', 'POST'])
+def add_doctor():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        full_name = request.form.get('full_name')
+        email_id = request.form.get('email_id')
+        password = request.form.get('password')
+        specialization = request.form.get('specialization')
+
+        # Create user entry
+        new_user = User(
+            full_name=full_name,
+            email_id=email_id,
+            password=password,
+            role="doctor"
+        )
+        db.session.add(new_user)
+        db.session.commit()
+
+        # Create doctor profile
+        new_doc = Doctor(
+            doctor_name=full_name,
+            specialization=specialization,
+            user_id=new_user.user_id
+        )
+        db.session.add(new_doc)
+        db.session.commit()
+
+        return redirect(url_for('admin_doctors'))
+
+    return render_template('admin_add_doctor.html')
+
+
+# VIEW ALL PATIENTS
 @app.route('/admin/patients')
 def admin_patients():
     if 'user_id' not in session or session.get('role') != 'admin':
         return redirect(url_for('login'))
 
-    # Fetch all users who registered as patients
-    patients = User.query.filter_by(role='patient').all()
+    q = request.args.get('q', '')
 
-    return render_template('admin_patients.html', patients=patients)
+    if q:
+        patients = User.query.filter(
+            (User.role == 'patient') &
+            (
+                User.full_name.ilike(f"%{q}%") |
+                User.email_id.ilike(f"%{q}%") |
+                User.user_id.cast(db.String).ilike(f"%{q}%")
+            )
+        ).all()
+    else:
+        patients = User.query.filter_by(role='patient').all()
+
+    return render_template('admin_patients.html', patients=patients, q=q)
+
+
+@app.route('/admin/edit_doctor/<int:doctor_id>', methods=['GET', 'POST'])
+def edit_doctor(doctor_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.get_or_404(doctor_id)
+    user = doctor.user   # linked user (email + name)
+
+    if request.method == 'POST':
+        # update user info
+        user.full_name = request.form.get('full_name')
+        user.email_id = request.form.get('email_id')
+
+        # update doctor info
+        doctor.doctor_name = request.form.get('full_name')
+        doctor.specialization = request.form.get('specialization')
+
+        db.session.commit()
+        return redirect(url_for('admin_doctors'))
+
+    return render_template('admin_edit_doctor.html', doctor=doctor, user=user)
+
+
+@app.route('/admin/appointments')
+def admin_appointments():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    upcoming = Appointment.query.filter(Appointment.date >= db.func.current_date()).all()
+    past = Appointment.query.filter(Appointment.date < db.func.current_date()).all()
+
+    return render_template(
+        'admin_appointments.html',
+        upcoming=upcoming,
+        past=past
+    )
+@app.route('/admin/blacklist_doctor/<int:doctor_id>')
+def blacklist_doctor(doctor_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.get_or_404(doctor_id)
+    user = doctor.user
+    user.is_active = False
+
+    db.session.commit()
+    return redirect(url_for('admin_doctors'))
+
+@app.route('/admin/blacklist_patient/<int:patient_id>')
+def blacklist_patient(patient_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    user = User.query.get_or_404(patient_id)
+    user.is_active = False
+
+    db.session.commit()
+    return redirect(url_for('admin_patients'))
 
 
 
-# ---------- Initialize Tables ----------
-with app.app_context():
-    print(User.query.all())
 
+
+# 1) Create tables
 with app.app_context():
     db.create_all()
     print("Database initialized successfully!")
 
+# 2) Insert default admin
+with app.app_context():
+    admin = User.query.filter_by(role="admin").first()
+    if not admin:
+        new_admin = User(
+            full_name="Admin",
+            email_id="admin@hms.com",
+            password="admin123",
+            role="admin"
+        )
+        db.session.add(new_admin)
+        db.session.commit()
+        print("Default admin created!")
+    else:
+        print("Admin already exists.")
+
+# 3) Print all users (for debug)
+with app.app_context():
+    print(User.query.all())
+
+     
 
 if __name__ == '__main__':
     app.run(debug=True)

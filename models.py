@@ -40,6 +40,8 @@ class User(db.Model):
     password = db.Column(db.String(100))
     role = db.Column(db.String(20))
     created_on = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+
 
     def __repr__(self):
         return f"<User {self.full_name}>"
@@ -70,6 +72,10 @@ class Appointment(db.Model):
     time = db.Column(db.String(20))
     status = db.Column(db.String(20), default="booked")
     created_on = db.Column(db.DateTime, default=datetime.utcnow)
+    diagnosis = db.Column(db.Text)
+    prescription = db.Column(db.Text)
+    treatment_notes = db.Column(db.Text)
+
 
     # relationships
     doctor = db.relationship("Doctor", backref="appointments", lazy=True)
@@ -77,3 +83,25 @@ class Appointment(db.Model):
 
     def __repr__(self):
         return f"<Appointment {self.appointment_id}>"
+
+
+class Treatment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # Link to the appointment
+    appointment_id = db.Column(db.Integer, db.ForeignKey('appointments_data.appointment_id'), nullable=False)
+    
+    # Link to doctor and patient (optional but useful for quick access)
+    doctor_id = db.Column(db.Integer, db.ForeignKey('doctors_data.doctor_id'), nullable=False)
+    patient_id = db.Column(db.Integer, db.ForeignKey('users_info.user_id'), nullable=False)
+    
+    # Actual treatment details
+    diagnosis = db.Column(db.Text, nullable=False)
+    prescription = db.Column(db.Text, nullable=False)
+    notes = db.Column(db.Text)
+    
+    date_given = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Treatment {self.id} for Appointment {self.appointment_id}>"
+

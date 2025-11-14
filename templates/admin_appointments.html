@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+
+  <h3 class="mb-3">All Appointments</h3>
+
+  <!-- UPCOMING -->
+  <h5 class="mt-4">Upcoming Appointments</h5>
+  <table class="table table-hover table-bordered align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Patient</th>
+        <th>Doctor</th>
+        <th>Dept</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for a in upcoming %}
+      <tr>
+        <td>{{ a.appointment_id }}</td>
+        <td>{{ a.patient.full_name }}</td>
+        <td>Dr. {{ a.doctor.doctor_name }}</td>
+        <td>{{ a.doctor.specialization }}</td>
+        <td>{{ a.date }}</td>
+        <td>{{ a.time }}</td>
+        <td>
+          <span class="badge bg-success">{{ a.status }}</span>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted">No upcoming appointments.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- PAST -->
+  <h5 class="mt-4">Past Appointments</h5>
+  <table class="table table-hover table-bordered align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Patient</th>
+        <th>Doctor</th>
+        <th>Dept</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for a in past %}
+      <tr>
+        <td>{{ a.appointment_id }}</td>
+        <td>{{ a.patient.full_name }}</td>
+        <td>Dr. {{ a.doctor.doctor_name }}</td>
+        <td>{{ a.doctor.specialization }}</td>
+        <td>{{ a.date }}</td>
+        <td>{{ a.time }}</td>
+        <td>
+          <span class="badge bg-secondary">{{ a.status }}</span>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted">No past appointments.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</div>
+{% endblock %}

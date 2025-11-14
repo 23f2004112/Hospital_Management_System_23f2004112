@@ -3,6 +3,8 @@
 <h3 class="mb-3">Welcome, Patient</h3>
 
 <div class="row g-4">
+
+  <!-- Departments -->
   <div class="col-lg-6">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Departments</strong></div>
@@ -16,20 +18,42 @@
     </div>
   </div>
 
+  <!-- Appointments -->
   <div class="col-lg-6">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Upcoming Appointments</strong></div>
       <div class="card-body">
+        
         <table class="table table-sm">
-          <thead><tr><th>Doctor</th><th>Dept</th><th>Date</th><th>Time</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Dept</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td>Dr. Abode</td><td>Cardiology</td><td>24/01/2025</td><td>09:30</td>
-                <td><a class="btn btn-danger btn-sm">cancel</a></td></tr>
+            <!-- Temporary static row (will replace with dynamic later) -->
+            <tr>
+              <td>Dr. Abode</td>
+              <td>Cardiology</td>
+              <td>24/01/2025</td>
+              <td>09:30</td>
+              <td><a class="btn btn-danger btn-sm">cancel</a></td>
+            </tr>
           </tbody>
         </table>
-        <a class="btn btn-success" href="{{ url_for('doctor_availability') }}">Book New Appointment</a>
+
+        <!-- Correct button -->
+        <a class="btn btn-success" href="{{ url_for('book_appointment') }}">
+          Book Appointment
+        </a>
+
       </div>
     </div>
   </div>
+
 </div>
 {% endblock %}

@@ -1,42 +1,44 @@
 {% extends "base.html" %}
 {% block content %}
+
 <h2>Welcome, {{ doctor.doctor_name }}</h2>
+
 <p><strong>Specialization:</strong> 
     {{ doctor.specialization if doctor.specialization else "Not set yet" }}
 </p>
 
-<a href="{{ url_for('update_specialization') }}" class="btn btn-primary btn-sm">
+<a href="{{ url_for('update_specialization') }}" class="btn btn-primary btn-sm mb-3">
     Update Specialization
 </a>
 
-
 <div class="row g-4">
+
+  <!-- View Appointments -->
   <div class="col-lg-7">
     <div class="card shadow-sm">
-      <div class="card-header"><strong>Upcoming Appointments</strong></div>
+      <div class="card-header"><strong>Your Appointments</strong></div>
       <div class="card-body">
-        <table class="table table-sm align-middle">
-          <thead><tr><th>ID</th><th>Patient</th><th>Date</th><th>Time</th><th>Actions</th></tr></thead>
-          <tbody>
-            <tr><td>1001</td><td>Ms. Abcde</td><td>24/01/2025</td><td>09:30</td>
-                <td>
-                  <a class="btn btn-success btn-sm">mark done</a>
-                  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('patient_history') }}">view history</a>
-                </td></tr>
-          </tbody>
-        </table>
+        <p class="text-muted small">View all upcoming and completed appointments.</p>
+        <a href="{{ url_for('doctor_appointments') }}" class="btn btn-success">
+          View Appointments
+        </a>
       </div>
     </div>
   </div>
 
+  <!-- Availability (Demo Only) -->
   <div class="col-lg-5">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Provide Availability</strong></div>
       <div class="card-body">
-        <p class="text-muted small mb-2">Demo grid – no save in front-end mode.</p>
-        <a class="btn btn-primary" href="{{ url_for('doctor_availability') }}">Open Availability Grid</a>
+        <p class="text-muted small mb-2">Demo feature (no backend saving).</p>
+        <a class="btn btn-primary" href="{{ url_for('doctor_availability') }}">
+          Open Availability Grid
+        </a>
       </div>
     </div>
   </div>
+
 </div>
+
 {% endblock %}

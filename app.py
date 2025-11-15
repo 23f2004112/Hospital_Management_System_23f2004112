@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for
 from flask import session
-from models import User, Doctor, Appointment,Treatment
+from models import User, Doctor, Appointment,Treatment,DoctorAvailability
 from database import db
 
 #setting up the name and configurations
@@ -41,8 +41,6 @@ def login():
     return render_template('login.html')
 
 
-
-# ---------------- Registration Route ----------------
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     # same route handles both showing the form and saving the data
@@ -81,34 +79,25 @@ def register():
     return render_template('registration.html')
 
 # DASHBOARDS
-# @app.route('/dashboard/admin')
-# def admin_dashboard():
-#     doctors = Doctor.query.all()
-#     patients = User.query.filter_by(role='patient').all()
-#     appointments = Appointment.query.order_by(Appointment.date).all()
-
-#     return render_template(
-#         'admin_dashboard.html',
-#         doctors=doctors,
-#         patients=patients,
-#         appointments=appointments
-#     )
-
-@app.route('/dashboard/doctor')
-def doctor_dashboard():
-    # making sure only logged-in doctors can access this page
-    if 'user_id' not in session or session.get('role') != 'doctor':
-        return redirect(url_for('login'))
-
-    # fetching the doctor entry that matches this logged-in user
-    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
-
-    return render_template('doctor_dashboard.html', doctor=doctor)
-
 
 @app.route('/dashboard/patient')
 def patient_dashboard():
-    return render_template('patient_dashboard.html')
+    if "user_id" not in session or session.get("role") != "patient":
+        return redirect(url_for("login"))
+
+    patient = User.query.get(session["user_id"])
+
+    upcoming = Appointment.query.filter(
+        Appointment.patient_id == patient.user_id,
+        Appointment.status == "Booked"
+    ).all()
+
+    return render_template(
+        'patient_dashboard.html',
+        patient=patient,
+        upcoming=upcoming
+    )
+
 
 
 # ---------- Detail / utility pages (UI only) ----------
@@ -128,33 +117,178 @@ def book_appointment():
     if 'user_id' not in session or session.get('role') != 'patient':
         return redirect(url_for('login'))
 
-    # fetch all doctors to show in dropdown
+    # support for pre-selected doctor (coming from doctor cards)
+    doctor_id_param = request.args.get('doctor_id')
+    selected_doctor = None
+    if doctor_id_param:
+        selected_doctor = Doctor.query.get(int(doctor_id_param))
+
     doctors = Doctor.query.all()
 
     if request.method == 'POST':
-        doctor_id = request.form.get('doctor_id')
+        doctor_id = int(request.form.get('doctor_id'))
         date = request.form.get('date')
         time = request.form.get('time')
 
+        # prevent double booking
+        conflict = Appointment.query.filter_by(
+            doctor_id=doctor_id,
+            date=date,
+            time=time,
+            status="Booked"
+        ).first()
+
+        if conflict:
+            flash("This time slot is already booked. Please choose another.", "danger")
+            return redirect(url_for('book_appointment', doctor_id=doctor_id))
+
+        # create appointment
         new_appt = Appointment(
             doctor_id=doctor_id,
             patient_id=session['user_id'],
             date=date,
             time=time,
-            status="booked"
+            status="Booked"
         )
 
         db.session.add(new_appt)
         db.session.commit()
 
+        flash("Appointment booked successfully!", "success")
         return redirect(url_for('patient_dashboard'))
 
-    return render_template('book_appointment.html', doctors=doctors)
+    return render_template(
+        'book_appointment.html', 
+        doctors=doctors,
+        selected_doctor=selected_doctor
+    )
+
+@app.route("/patient/doctors")
+def view_doctors():
+    if "user_id" not in session or session.get("role") != "patient":
+        return redirect(url_for("login"))
+
+    search = request.args.get("search", "").strip()
+    specialization = request.args.get("specialization", "").strip()
+
+    query = Doctor.query
+
+    if search:
+        query = query.filter(Doctor.full_name.ilike(f"%{search}%"))
+
+    if specialization:
+        query = query.filter(Doctor.specialization == specialization)
+
+    doctors = query.all()
+
+    # fetch all unique specializations for dropdown
+    specializations = [d.specialization for d in Doctor.query.distinct(Doctor.specialization).all()]
+
+    return render_template(
+        "patient_doctors.html",
+        doctors=doctors,
+        specializations=specializations,
+        search=search,
+        specialization=specialization,
+    )
+
+# patient cancel appointment    
+
+@app.route('/patient/cancel/<int:appt_id>')
+def cancel_appointment(appt_id):
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return redirect(url_for('login'))
+
+    appt = Appointment.query.get_or_404(appt_id)
+
+    # ensure patient owns this appointment
+    if appt.patient_id != session['user_id']:
+        return redirect(url_for('patient_dashboard'))
+
+    # update status
+    appt.status = "Cancelled"
+    db.session.commit()
+
+    return redirect(url_for('patient_dashboard'))
+
+# reschedule appointments
+
+@app.route('/patient/reschedule/<int:appt_id>', methods=['GET', 'POST'])
+def reschedule_appointment(appt_id):
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return redirect(url_for('login'))
+
+    appt = Appointment.query.get_or_404(appt_id)
+
+    # Ensure patient owns the appointment
+    if appt.patient_id != session['user_id']:
+        return redirect(url_for('patient_dashboard'))
+
+    if request.method == 'POST':
+        new_date = request.form.get('date')
+        new_time = request.form.get('time')
+
+        # prevent double booking
+        conflict = Appointment.query.filter_by(
+            doctor_id=appt.doctor_id,
+            date=new_date,
+            time=new_time,
+            status="Booked"
+        ).first()
+
+        if conflict:
+            return redirect(url_for('reschedule_appointment', appt_id=appt_id))
+
+        # update appointment
+        appt.date = new_date
+        appt.time = new_time
+        db.session.commit()
+
+        return redirect(url_for('patient_dashboard'))
+
+    return render_template(
+        "reschedule_appointment.html",
+        appt=appt
+    )
 
 
-@app.route('/doctors/availability')
+
+# DOCTOR--------------------
+@app.route('/dashboard/doctor')
+def doctor_dashboard():
+    # making sure only logged-in doctors can access this page
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    # fetching the doctor entry that matches this logged-in user
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+
+    return render_template('doctor_dashboard.html', doctor=doctor)
+
+
+@app.route("/doctor/availability", methods=["GET", "POST"])
 def doctor_availability():
-    return render_template('doctor_availability.html')
+    doctor_id = session.get("doctor_id")
+
+    if request.method == "POST":
+        date = request.form["date"]
+        time_slot = request.form["time_slot"]
+
+        new_slot = DoctorAvailability(
+            doctor_id=doctor_id,
+            date=date,
+            time_slot=time_slot
+        )
+
+        db.session.add(new_slot)
+        db.session.commit()
+
+        return redirect(url_for("doctor_availability"))
+
+    slots = DoctorAvailability.query.filter_by(doctor_id=doctor_id).all()
+
+    return render_template("doctor_availability.html", slots=slots)
+
 
 
 @app.route('/doctor/mark_done/<int:id>')
@@ -170,9 +304,6 @@ def mark_done(id):
 
 
 
-@app.route('/departments')
-def departments():
-    return render_template('departments.html')
 
 # DOCTOR SPECIFIC ROUTE
 
@@ -208,54 +339,54 @@ def doctor_appointments():
 
     return render_template('admin_doctors.html', doctors=doctors)
 
-# @app.route('/admin/add_doctor', methods=['GET', 'POST'])
-# def add_doctor():
-#     if 'role' not in session or session['role'] != 'admin':
-#         return redirect(url_for('login'))
+@app.route("/add_treatment/<int:appointment_id>", methods=["GET", "POST"])
+def add_treatment(appointment_id):
+    appointment = Appointment.query.get_or_404(appointment_id)
 
-#     if request.method == 'POST':
-#         full_name = request.form.get('full_name')
-#         email_id = request.form.get('email_id')
-#         password = request.form.get('password')
-#         specialization = request.form.get('specialization')
+    if request.method == "POST":
 
-#         # Creating user entry for doctor (role = doctor)
-#         new_user = User(
-#             full_name=full_name,
-#             email_id=email_id,
-#             password=password,
-#             role="doctor"
-#         )
-#         db.session.add(new_user)
-#         db.session.commit()
+        diagnosis = request.form["diagnosis"]
+        prescription = request.form["prescription"]
+        notes = request.form["notes"]
 
-#         # Creating doctor profile linked to user table
-#         new_doc = Doctor(
-#             doctor_name=full_name,
-#             specialization=specialization,
-#             user_id=new_user.user_id
-#         )
-#         db.session.add(new_doc)
-#         db.session.commit()
+        new_treat = Treatment(
+            appointment_id=appointment_id,
+            doctor_id=appointment.doctor_id,
+            patient_id=appointment.patient_id,
+            diagnosis=diagnosis,
+            prescription=prescription,
+            notes=notes
+        )
 
-#         return redirect(url_for('admin_doctors'))
+        # Update appointment status
+        appointment.status = "Completed"
 
-#     return render_template('admin_add_doctor.html')
+        db.session.add(new_treat)
+        db.session.commit()
 
-# @app.route('/admin/patients')
-# def admin_patients():
-#     if 'user_id' not in session or session.get('role') != 'admin':
-#         return redirect(url_for('login'))
+        return redirect(url_for("doctor_dashboard"))
 
-#     # Fetch all users who registered as patients
-#     patients = User.query.filter_by(role='patient').all()
+    return render_template(
+        "add_treatment.html",
+        appointment=appointment
+    )
 
-#     return render_template('admin_patients.html', patients=patients)
+@app.route("/doctor/patient_history/<int:patient_id>")
+def patient_history_doctor(patient_id):
 
-# @app.route('/admin/doctors')
-# def admin_doctors():
-#     doctors = Doctor.query.all()
-#     return render_template("admin_doctors.html", doctors=doctors)
+    # fetch patient info
+    patient = User.query.get_or_404(patient_id)
+
+    # fetch all appointments + treatments
+    history = Treatment.query.filter_by(patient_id=patient_id).order_by(Treatment.date_given.desc()).all()
+
+    return render_template("doctor_patient_history.html",
+                           patient=patient,
+                           history=history)
+
+@app.route('/departments')
+def departments():
+    return render_template('departments.html')
 
 
 # ---------------------- ADMIN ROUTES ----------------------
@@ -332,6 +463,25 @@ def add_doctor():
         return redirect(url_for('admin_doctors'))
 
     return render_template('admin_add_doctor.html')
+
+#DELETE DOCTOR
+@app.route('/admin/delete_doctor/<int:doctor_id>')
+def delete_doctor(doctor_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    doctor = Doctor.query.get_or_404(doctor_id)
+    user = doctor.user   # linked user account
+
+    # delete doctor profile
+    db.session.delete(doctor)
+
+    # delete the linked user account too
+    db.session.delete(user)
+
+    db.session.commit()
+
+    return redirect(url_for('admin_doctors'))    
 
 
 # VIEW ALL PATIENTS
@@ -420,28 +570,28 @@ def blacklist_patient(patient_id):
 
 
 
-# 1) Create tables
+#Create tables
 with app.app_context():
     db.create_all()
     print("Database initialized successfully!")
 
-# 2) Insert default admin
-with app.app_context():
-    admin = User.query.filter_by(role="admin").first()
-    if not admin:
-        new_admin = User(
-            full_name="Admin",
-            email_id="admin@hms.com",
-            password="admin123",
-            role="admin"
-        )
-        db.session.add(new_admin)
-        db.session.commit()
-        print("Default admin created!")
-    else:
-        print("Admin already exists.")
+#  Insert default admin
+# with app.app_context():
+#     admin = User.query.filter_by(role="admin").first()
+#     if not admin:
+#         new_admin = User(
+#             full_name="Admin",
+#             email_id="admin@hms.com",
+#             password="admin123",
+#             role="admin"
+#         )
+#         db.session.add(new_admin)
+#         db.session.commit()
+#         print("Default admin created!")
+#     else:
+#         print("Admin already exists.")
 
-# 3) Print all users (for debug)
+# Print all users (for debug)
 with app.app_context():
     print(User.query.all())
 

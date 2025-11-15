@@ -55,6 +55,7 @@ class Doctor(db.Model):
     specialization = db.Column(db.String(100))
     user_id = db.Column(db.Integer, db.ForeignKey('users_info.user_id'))
     joined_on = db.Column(db.DateTime, default=datetime.utcnow)
+    
 
     # ⭐ ADD THIS RELATIONSHIP (this fixes your error)
     user = db.relationship("User", backref="doctor_profile", lazy=True)
@@ -104,4 +105,15 @@ class Treatment(db.Model):
 
     def __repr__(self):
         return f"<Treatment {self.id} for Appointment {self.appointment_id}>"
+
+class DoctorAvailability(db.Model):
+    __tablename__ = "doctor_availability"
+
+    id = db.Column(db.Integer, primary_key=True)
+    doctor_id = db.Column(db.Integer, db.ForeignKey('doctors_data.doctor_id'), nullable=False)
+    date = db.Column(db.String(20), nullable=False)
+    time_slot = db.Column(db.String(20), nullable=False)
+
+    doctor = db.relationship("Doctor", backref="availability_slots")
+
 

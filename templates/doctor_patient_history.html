@@ -1,0 +1,88 @@
+<!-- {% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+
+  <h3>Medical History — {{ patient.full_name }}</h3>
+
+  {% if history %}
+  <table class="table table-bordered mt-3">
+    <thead class="table-dark">
+      <tr>
+        <th>Date</th>
+        <th>Diagnosis</th>
+        <th>Prescription</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td>{{ h.date_given.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ h.diagnosis }}</td>
+        <td>{{ h.prescription }}</td>
+        <td>{{ h.notes }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% else %}
+  <p>No past treatments found.</p>
+  {% endif %}
+
+  <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-secondary mt-3">Back</a>
+
+</div>
+
+{% endblock %} -->
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+
+  <h3>Your Appointments</h3>
+
+  <table class="table table-bordered table-hover">
+    <thead class="table-dark">
+      <tr>
+        <th>Patient Name</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for appt in appointments %}
+      <tr>
+        <td>{{ appt.patient.full_name }}</td>
+        <td>{{ appt.date }}</td>
+        <td>{{ appt.time }}</td>
+        <td>{{ appt.status }}</td>
+
+        <td>
+
+          {% if appt.status == "Booked" %}
+              <!-- Add Treatment -->
+              <a href="{{ url_for('add_treatment', appointment_id=appt.appointment_id) }}"
+                 class="btn btn-primary btn-sm">Add Treatment</a>
+
+          {% elif appt.status == "Completed" %}
+              <span class="text-success fw-bold">Completed</span>
+          {% endif %}
+
+          <!-- View Patient History -->
+          <a href="{{ url_for('patient_history_doctor', patient_id=appt.patient_id) }}"
+             class="btn btn-info btn-sm mt-1">History</a>
+
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+
+</div>
+{% endblock %}

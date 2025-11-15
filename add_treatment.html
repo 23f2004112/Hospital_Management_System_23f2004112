@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h4 class="mb-3">Add Treatment Details</h4>
+
+<form method="post">
+
+  <div class="mb-3">
+    <label class="form-label">Diagnosis</label>
+    <textarea class="form-control" name="diagnosis" required></textarea>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Prescription</label>
+    <textarea class="form-control" name="prescription" required></textarea>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Additional Notes</label>
+    <textarea class="form-control" name="notes"></textarea>
+  </div>
+
+  <button class="btn btn-success">Save</button>
+  <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-secondary">Cancel</a>
+
+</form>
+
+{% endblock %}

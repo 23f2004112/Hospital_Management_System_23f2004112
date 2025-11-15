@@ -26,14 +26,15 @@
     </div>
   </div>
 
-  <!-- Availability (Demo Only) -->
+  <!-- Availability -->
   <div class="col-lg-5">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Provide Availability</strong></div>
       <div class="card-body">
-        <p class="text-muted small mb-2">Demo feature (no backend saving).</p>
-        <a class="btn btn-primary" href="{{ url_for('doctor_availability') }}">
-          Open Availability Grid
+        <p class="text-muted small mb-2">Set your available dates and time slots.</p>
+
+        <a href="{{ url_for('doctor_availability') }}" class="btn btn-warning">
+          Manage Availability
         </a>
       </div>
     </div>

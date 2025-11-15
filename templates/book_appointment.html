@@ -9,14 +9,21 @@
         <h4 class="mb-3">Book Appointment</h4>
 
         <form method="POST" action="{{ url_for('book_appointment') }}">
-          
+
           <!-- Doctor Dropdown -->
           <div class="mb-3">
             <label class="form-label">Select Doctor</label>
             <select class="form-select" name="doctor_id" required>
+              <option value="">Choose...</option>
+
               {% for d in doctors %}
-                <option value="{{ d.doctor_id }}">
-                  {{ d.doctor_name }} ({{ d.specialization if d.specialization else 'No specialization' }})
+                <option value="{{ d.doctor_id }}"
+                  {% if selected_doctor and selected_doctor.doctor_id == d.doctor_id %}
+                    selected
+                  {% endif %}
+                >
+                  {{ d.full_name }}
+                  ({{ d.specialization if d.specialization else 'No specialization' }})
                 </option>
               {% endfor %}
             </select>

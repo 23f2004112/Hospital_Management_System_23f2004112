@@ -22,13 +22,26 @@
         <td>{{ appt.date }}</td>
         <td>{{ appt.time }}</td>
         <td>{{ appt.status }}</td>
+
         <td>
-          {% if appt.status != "done" %}
-            <a href="{{ url_for('mark_done', id=appt.appointment_id) }}" class="btn btn-success btn-sm">Mark Done</a>
+          {% if appt.status == "Booked" %}
+            <!-- Doctor adds diagnosis/treatment/prescription -->
+            <a href="{{ url_for('add_treatment', appointment_id=appt.appointment_id) }}"
+               class="btn btn-primary btn-sm">Add Treatment</a>
+
+          {% elif appt.status == "Completed" %}
+            <span class="text-success fw-bold">Completed</span>
+
           {% else %}
-            Completed
+            {{ appt.status }}
           {% endif %}
+
+          <!-- NEW: View complete medical history -->
+          <a href="{{ url_for('patient_history_doctor', patient_id=appt.patient_id) }}"
+             class="btn btn-info btn-sm mt-1">History</a>
+
         </td>
+
       </tr>
       {% endfor %}
     </tbody>

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="mb-3">Reschedule Appointment</h3>
+
+<div class="card p-4 shadow-sm" style="max-width: 500px;">
+  
+  <form method="POST">
+
+    <p>
+      <strong>Doctor:</strong> {{ appt.doctor.full_name }} <br>
+      <strong>Current Date:</strong> {{ appt.date }} <br>
+      <strong>Current Time:</strong> {{ appt.time }}
+    </p>
+
+    <div class="mb-3">
+      <label class="form-label">New Date</label>
+      <input type="date" name="date" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">New Time</label>
+      <input type="time" name="time" class="form-control" required>
+    </div>
+
+    <button class="btn btn-primary w-100">Update Appointment</button>
+
+  </form>
+
+</div>
+
+{% endblock %}

@@ -98,19 +98,6 @@ def patient_dashboard():
         upcoming=upcoming
     )
 
-
-
-# ---------- Detail / utility pages (UI only) ----------
-@app.route('/patient/history')
-def patient_history():
-    if 'user_id' not in session or session.get('role') != 'patient':
-        return redirect(url_for('login'))
-
-    history = Appointment.query.filter_by(patient_id=session['user_id']).all()
-
-    return render_template('patient_history.html', history=history)
-
-
 #Patient's book ing appointments
 @app.route('/patient/book_appointment', methods=['GET', 'POST'])
 def book_appointment():
@@ -251,6 +238,16 @@ def reschedule_appointment(appt_id):
         appt=appt
     )
 
+@app.route("/patient/history")
+def patient_history():
+    if "user_id" not in session or session.get("role") != "patient":
+        return redirect(url_for("login"))
+
+    history = Appointment.query.filter_by(
+        patient_id=session["user_id"]
+    ).order_by(Appointment.date.desc(), Appointment.time.desc()).all()
+
+    return render_template("patient_history.html", history=history)
 
 
 # ROUTES FOR DOCTORS
@@ -574,21 +571,21 @@ with app.app_context():
     db.create_all()
     print("Database initialized successfully!")
 
-#  Insert default admin
-# with app.app_context():
-#     admin = User.query.filter_by(role="admin").first()
-#     if not admin:
-#         new_admin = User(
-#             full_name="Admin",
-#             email_id="admin@hms.com",
-#             password="admin123",
-#             role="admin"
-#         )
-#         db.session.add(new_admin)
-#         db.session.commit()
-#         print("Default admin created!")
-#     else:
-#         print("Admin already exists.")
+# Insert default admin
+with app.app_context():
+    admin = User.query.filter_by(role="admin").first()
+    if not admin:
+        new_admin = User(
+            full_name="Admin",
+            email_id="admin@hms.com",
+            password="admin123",
+            role="admin"
+        )
+        db.session.add(new_admin)
+        db.session.commit()
+        print("Default admin created!")
+    else:
+        print("Admin already exists.")
 
 # Print all users (for debug)
 with app.app_context():

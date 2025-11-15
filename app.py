@@ -254,7 +254,7 @@ def reschedule_appointment(appt_id):
 
 
 # ROUTES FOR DOCTORS
-
+ 
 @app.route('/dashboard/doctor')
 def doctor_dashboard():
     if 'user_id' not in session or session.get('role') != 'doctor':

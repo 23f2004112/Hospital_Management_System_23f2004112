@@ -1,42 +1,3 @@
-<!-- {% extends "base.html" %}
-{% block content %}
-
-<h3 class="mb-3">Your Appointment History</h3>
-
-<div class="card shadow-sm">
-  <div class="card-body">
-
-    <table class="table table-hover">
-      <thead>
-        <tr>
-          <th>Doctor</th>
-          <th>Date</th>
-          <th>Time</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for a in history %}
-          <tr>
-            <td>{{ a.doctor.doctor_name }}</td>
-            <td>{{ a.date }}</td>
-            <td>{{ a.time }}</td>
-            <td>
-              {% if a.status == 'done' %}
-                <span class="badge bg-success">Completed</span>
-              {% else %}
-                <span class="badge bg-warning text-dark">Booked</span>
-              {% endif %}
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-
-  </div>
-</div>
-
-{% endblock %} -->
 {% extends "base.html" %}
 {% block content %}
 
@@ -58,7 +19,7 @@
   <tbody>
     {% for appt in history %}
     <tr>
-      <td>{{ appt.doctor.full_name }}</td>
+      <td>{{ appt.doctor.doctor_name }}</td>
       <td>{{ appt.date }}</td>
       <td>{{ appt.time }}</td>
       <td>{{ appt.status }}</td>

@@ -1,30 +1,50 @@
 {% extends "base.html" %}
 {% block content %}
+
 <h4 class="mb-3">Departments</h4>
+
 <div class="row g-4">
+
+  <!-- Cardiology -->
   <div class="col-md-6">
     <div class="card shadow-sm h-100">
       <div class="card-body">
         <h5>Cardiology</h5>
         <p class="text-muted small">Diagnosis and treatment of heart conditions.</p>
-        <div class="d-flex gap-2">
-          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('doctor_availability') }}">check availability</a>
-          <a class="btn btn-outline-primary btn-sm">view details</a>
-        </div>
       </div>
     </div>
   </div>
+
+  <!-- Oncology -->
   <div class="col-md-6">
     <div class="card shadow-sm h-100">
       <div class="card-body">
         <h5>Oncology</h5>
         <p class="text-muted small">Diagnosis and treatment of cancer.</p>
-        <div class="d-flex gap-2">
-          <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('doctor_availability') }}">check availability</a>
-          <a class="btn btn-outline-primary btn-sm">view details</a>
-        </div>
       </div>
     </div>
   </div>
+
+  <!-- Orthopedics -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5>Orthopedics</h5>
+        <p class="text-muted small">Treatment of bones, joints, and muscles.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Neurology -->
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5>Neurology</h5>
+        <p class="text-muted small">Diagnosis and treatment of brain, nerve, and spinal disorders.</p>
+      </div>
+    </div>
+  </div>
+
 </div>
+
 {% endblock %}

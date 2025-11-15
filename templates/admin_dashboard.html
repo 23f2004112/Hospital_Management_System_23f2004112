@@ -27,11 +27,11 @@
             <tr>
               <td>{{ loop.index }}</td>
               <td>Dr. {{ d.doctor_name }}</td>
-              <td>{{ d.department }}</td>
+              <td>{{ d.specialization }}</td>
               <td>
                 <a class="btn btn-warning btn-sm" href="{{ url_for('edit_doctor', doctor_id=d.doctor_id) }}">edit</a>
                 <a class="btn btn-danger btn-sm" href="{{ url_for('delete_doctor', doctor_id=d.doctor_id) }}">delete</a>
-                <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability', doctor_id=d.doctor_id) }}">availability</a>
+                <!-- <a class="btn btn-secondary btn-sm" href="{{ url_for('doctor_availability', doctor_id=d.doctor_id) }}">availability</a> -->
               </td>
             </tr>
             {% else %}
@@ -59,9 +59,7 @@
               <td>{{ p.full_name }}</td>
               <td>{{ p.email_id }}</td>
               <td>
-                <a class="btn btn-info btn-sm" href="{{ url_for('patient_history', patient_id=p.user_id) }}">
-                  history
-                </a>
+                <a class="btn btn-info btn-sm" href="{{ url_for('patient_history', patient_id=p.user_id) }}">history</a>
               </td>
             </tr>
             {% else %}
@@ -91,11 +89,11 @@
               <td>{{ a.appointment_id }}</td>
               <td>{{ a.patient.full_name }}</td>
               <td>Dr. {{ a.doctor.doctor_name }}</td>
-              <td>{{ a.doctor.department }}</td>
+              <td>{{ a.doctor.specialization }}</td>
               <td>{{ a.date }}</td>
-              <td>{{ a.time_slot }}</td>
+              <td>{{ a.time }}</td>
               <td>
-                <span class="badge bg-{{ 'success' if a.status=='Booked' else 'secondary' }}">
+                <span class="badge bg-{{ 'success' if a.status=='booked' else 'secondary' }}">
                   {{ a.status }}
                 </span>
               </td>

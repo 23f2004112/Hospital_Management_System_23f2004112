@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h3>{{ department.name }}</h3>
+<p>{{ department.desc }}</p>
+
+<a class="btn btn-success" href="{{ url_for('book_appointment') }}">check availability</a>
+
+{% endblock %}

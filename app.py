@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, flash
 from flask import session
 from models import User, Doctor, Appointment,Treatment,DoctorAvailability
 from database import db
@@ -238,16 +238,27 @@ def reschedule_appointment(appt_id):
         appt=appt
     )
 
-@app.route("/patient/history")
-def patient_history():
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect(url_for("login"))
+@app.route("/patient/<int:patient_id>/history")
+def patient_history(patient_id):
 
-    history = Appointment.query.filter_by(
-        patient_id=session["user_id"]
-    ).order_by(Appointment.date.desc(), Appointment.time.desc()).all()
+    # Allow admin, doctor, and patient
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
 
-    return render_template("patient_history.html", history=history)
+    role = session.get('role')
+
+    # patient can view only their own history
+    if role == "patient" and session['user_id'] != patient_id:
+        return "Unauthorized", 403
+
+    # admin and doctors have access always
+    # so no extra restriction needed
+
+    patient = User.query.get(patient_id)
+    history = Appointment.query.filter_by(patient_id=patient_id).order_by(Appointment.date.desc()).all()
+
+    return render_template("patient_history.html", patient=patient, history=history)
+
 
 
 # ROUTES FOR DOCTORS
@@ -333,7 +344,6 @@ def doctor_appointments():
     return render_template('doctor_appointments.html', appointments=appointments)
 
 
-    return render_template('admin_doctors.html', doctors=doctors)
 
 @app.route("/add_treatment/<int:appointment_id>", methods=["GET", "POST"])
 def add_treatment(appointment_id):
@@ -342,7 +352,7 @@ def add_treatment(appointment_id):
     if request.method == "POST":
 
         diagnosis = request.form["diagnosis"]
-        prescription = request.form["prescription"]
+        prescription = request.form["prescriptions"]
         notes = request.form["notes"]
 
         new_treat = Treatment(
@@ -383,6 +393,38 @@ def patient_history_doctor(patient_id):
 @app.route('/departments')
 def departments():
     return render_template('departments.html')
+
+@app.route('/departments/<dept>')
+def department_details(dept):
+
+    departments = {
+        "cardiology": {
+            "name": "Cardiology",
+            "desc": "Diagnosis and treatment of heart conditions."
+        },
+        "oncology": {
+            "name": "Oncology",
+            "desc": "Diagnosis and treatment of cancer."
+        },
+        "orthopedics": {
+            "name": "Orthopedics",
+            "desc": "Treatment of bones, joints, and muscles."
+        },
+        "neurology": {
+            "name": "Neurology",
+            "desc": "Diagnosis and treatment of brain, nerve, and spinal disorders."
+        }
+    }
+
+    if dept not in departments:
+        return "Invalid department", 404
+
+    return render_template(
+        "department_details.html",
+        department=departments[dept]
+    )
+
+
 
 
 # ---------------------- ADMIN ROUTES ----------------------
@@ -477,7 +519,7 @@ def delete_doctor(doctor_id):
 
     db.session.commit()
 
-    return redirect(url_for('admin_doctors'))    
+    return redirect(url_for('admin_dashboard'))    
 
 
 # VIEW ALL PATIENTS

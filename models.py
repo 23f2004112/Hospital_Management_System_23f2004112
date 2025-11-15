@@ -69,7 +69,7 @@ class Appointment(db.Model):
     appointment_id = db.Column(db.Integer, primary_key=True)
     doctor_id = db.Column(db.Integer, db.ForeignKey('doctors_data.doctor_id'))
     patient_id = db.Column(db.Integer, db.ForeignKey('users_info.user_id'))
-    date = db.Column(db.String(20))       # keep simple for MAD-1
+    date = db.Column(db.Date)       
     time = db.Column(db.String(20))
     status = db.Column(db.String(20), default="booked")
     created_on = db.Column(db.DateTime, default=datetime.utcnow)

@@ -78,7 +78,7 @@ def register():
     # GET request → show blank registration page
     return render_template('registration.html')
 
-# DASHBOARDS
+# ROUTES FOR PATIENT
 
 @app.route('/dashboard/patient')
 def patient_dashboard():
@@ -253,14 +253,13 @@ def reschedule_appointment(appt_id):
 
 
 
-# DOCTOR--------------------
+# ROUTES FOR DOCTORS
+
 @app.route('/dashboard/doctor')
 def doctor_dashboard():
-    # making sure only logged-in doctors can access this page
     if 'user_id' not in session or session.get('role') != 'doctor':
         return redirect(url_for('login'))
 
-    # fetching the doctor entry that matches this logged-in user
     doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
 
     return render_template('doctor_dashboard.html', doctor=doctor)

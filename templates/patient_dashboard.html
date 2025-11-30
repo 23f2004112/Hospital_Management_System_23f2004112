@@ -3,6 +3,18 @@
 
 <h3 class="mb-3">Welcome, {{ patient.full_name }}</h3>
 
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="text-{{ category }}">{{ message }}</p>
+{% endfor %}
+
+
+<a href="{{ url_for('patient_profile') }}" class="btn btn-outline-primary mb-3">
+  Update Profile
+</a>
+
+
+
+
 <div class="row g-4">
 
   <!-- Departments -->
@@ -37,7 +49,7 @@
           <tbody>
             {% for appt in upcoming %}
             <tr>
-              <td>{{ appt.doctor.full_name }}</td>
+              <td>{{ appt.doctor.doctor_name }}</td>
               <td>{{ appt.doctor.specialization }}</td>
               <td>{{ appt.date }}</td>
               <td>{{ appt.time }}</td>
@@ -73,5 +85,12 @@
   </div>
 
 </div>
+
+
+<a class="btn btn-outline-primary mt-2" href="{{ url_for('patient_doctors') }}">
+    View Doctors
+</a>
+
+
 
 {% endblock %}

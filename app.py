@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash
 from flask import session
 from models import User, Doctor, Appointment,Treatment,DoctorAvailability
 from database import db
+from datetime import datetime
 
 #setting up the name and configurations
 app = Flask(__name__)
@@ -115,12 +116,13 @@ def book_appointment():
     if request.method == 'POST':
         doctor_id = int(request.form.get('doctor_id'))
         date = request.form.get('date')
+        date_actual = datetime.strptime(date,'%Y-%m-%d').date()
         time = request.form.get('time')
 
         # prevent double booking
         conflict = Appointment.query.filter_by(
             doctor_id=doctor_id,
-            date=date,
+            date=date_actual,
             time=time,
             status="Booked"
         ).first()
@@ -133,7 +135,7 @@ def book_appointment():
         new_appt = Appointment(
             doctor_id=doctor_id,
             patient_id=session['user_id'],
-            date=date,
+            date=date_actual,
             time=time,
             status="Booked"
         )
@@ -212,7 +214,8 @@ def reschedule_appointment(appt_id):
         return redirect(url_for('patient_dashboard'))
 
     if request.method == 'POST':
-        new_date = request.form.get('date')
+        date_str = request.form.get('date')
+        new_date = datetime.strptime(date_str,'%Y-%m-%d').date()
         new_time = request.form.get('time')
 
         # prevent double booking
@@ -260,8 +263,68 @@ def patient_history(patient_id):
     return render_template("patient_history.html", patient=patient, history=history)
 
 
+# Patient Profile
+@app.route('/patient/profile', methods=['GET', 'POST'])
+def patient_profile():
 
-# ROUTES FOR DOCTORS
+    if 'user_id' not in session or session.get('role') != 'patient':
+        flash("Please log in as a patient to access your profile.", "warning")
+        return redirect(url_for('login'))
+
+    user = User.query.get(session['user_id'])
+
+    if request.method == 'POST':
+        
+        user.full_name = request.form['full_name']
+        user.email_id = request.form['email_id']
+
+        # If password field is not empty, update it
+        new_password = request.form['password'].strip()
+        if new_password:
+            user.password = new_password
+
+        # Save changes
+        try:
+            db.session.commit()
+            flash("Profile updated successfully.", "success")
+        except:
+            db.session.rollback()
+            flash("Error occurred while updating profile.", "danger")
+
+        return redirect(url_for('patient_profile'))
+
+    return render_template('patient_profile.html', user=user)
+
+
+#Patient viewing all the doctors
+
+@app.route('/patient/doctors')
+def patient_doctors():
+    # Access control
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return redirect(url_for('login'))
+
+    # Get search query
+    search = request.args.get('search', '').strip()
+
+    # Base query
+    query = Doctor.query
+
+    # Apply search if not empty
+    if search:
+        query = query.filter(
+            (Doctor.doctor_name.ilike(f"%{search}%")) |
+            (Doctor.specialization.ilike(f"%{search}%"))
+        )
+
+    doctors = query.all()
+
+    return render_template('patient_doctors.html', doctors=doctors, search=search)
+
+
+
+
+# ROUTES FOR DOCTORS ----------------------------------
  
 @app.route('/dashboard/doctor')
 def doctor_dashboard():
@@ -275,7 +338,7 @@ def doctor_dashboard():
 
 @app.route("/doctor/availability", methods=["GET", "POST"])
 def doctor_availability():
-    doctor_id = session.get("doctor_id")
+    doctor_id = session.get("user_id")
 
     if request.method == "POST":
         date = request.form["date"]
@@ -309,10 +372,6 @@ def mark_done(id):
 
     return redirect(url_for('doctor_appointments'))
 
-
-
-
-# DOCTOR SPECIFIC ROUTE
 
 @app.route('/doctor/update_specialization', methods=['GET', 'POST'])
 def update_specialization():
@@ -424,6 +483,26 @@ def department_details(dept):
         department=departments[dept]
     )
 
+@app.route("/doctor/cancel/<int:appointment_id>")
+def cancel_appointment_doctor(appointment_id):
+    if "user_id" not in session or session.get("role") != "doctor":
+        return redirect(url_for("login"))
+
+    appt = Appointment.query.get_or_404(appointment_id)
+
+    # Ensure doctor owns the appointment
+    doctor = Doctor.query.filter_by(user_id=session["user_id"]).first()
+    if appt.doctor_id != doctor.doctor_id:
+        flash("Unauthorized action!", "danger")
+        return redirect(url_for("doctor_dashboard"))
+
+    appt.status = "Cancelled"
+    db.session.commit()
+
+    flash("Appointment cancelled successfully!", "success")
+    return redirect(url_for("doctor_dashboard"))
+
+
 
 
 
@@ -521,6 +600,27 @@ def delete_doctor(doctor_id):
 
     return redirect(url_for('admin_dashboard'))    
 
+#DELETE PATIENTS
+@app.route('/admin/delete_patient/<int:user_id>')
+def delete_patient(user_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+
+    user = User.query.get_or_404(user_id)
+
+    # safety check: only delete real patients
+    if user.role != 'patient':
+        return "Invalid action", 400
+
+    # delete all appointments linked to this patient
+    Appointment.query.filter_by(patient_id=user.user_id).delete()
+
+    # delete user account
+    db.session.delete(user)
+    db.session.commit()
+
+    return redirect(url_for('admin_dashboard'))
+ 
 
 # VIEW ALL PATIENTS
 @app.route('/admin/patients')
@@ -528,21 +628,32 @@ def admin_patients():
     if 'user_id' not in session or session.get('role') != 'admin':
         return redirect(url_for('login'))
 
-    q = request.args.get('q', '')
+    q = request.args.get('q', '').strip()
 
-    if q:
-        patients = User.query.filter(
-            (User.role == 'patient') &
-            (
-                User.full_name.ilike(f"%{q}%") |
-                User.email_id.ilike(f"%{q}%") |
-                User.user_id.cast(db.String).ilike(f"%{q}%")
-            )
-        ).all()
-    else:
+    # No search → show all
+    if not q:
         patients = User.query.filter_by(role='patient').all()
+        return render_template('admin_patients.html', patients=patients, q=q)
+
+    # Case 1: Pure numeric search → ID only
+    if q.isdigit():
+        patients = User.query.filter_by(
+            user_id=int(q),
+            role='patient'
+        ).all()
+        return render_template('admin_patients.html', patients=patients, q=q)
+
+    # Case 2: NON-numeric search → name + email search
+    patients = User.query.filter(
+        (User.role == 'patient') &
+        (
+            User.full_name.ilike(f"%{q}%") |
+            User.email_id.ilike(f"%{q}%")
+        )
+    ).all()
 
     return render_template('admin_patients.html', patients=patients, q=q)
+
 
 
 @app.route('/admin/edit_doctor/<int:doctor_id>', methods=['GET', 'POST'])

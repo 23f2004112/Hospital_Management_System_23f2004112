@@ -46,37 +46,23 @@ def login():
 def register():
     # same route handles both showing the form and saving the data
     if request.method == 'POST':
-        # pulling the values from the form
         full_name = request.form.get('full_name')
         email_id = request.form.get('email')
         password = request.form.get('password')
         role = 'patient'
 
-        # checking if someone already registered with this email
         existing_user = User.query.filter_by(email_id=email_id).first()
         if existing_user:
             return render_template('registration.html', error="Email already registered!")
 
-        # creating a basic user entry first
+        #user entry first
         new_user = User(full_name=full_name, email_id=email_id, password=password, role=role)
         db.session.add(new_user)
-        db.session.commit()     # commit so user_id gets generated
+        db.session.commit()    
 
-        # if the person registered as a doctor, create a doctor record too
-        if role == 'doctor':
-            # specialization can stay empty for now, doctor can update it later
-            new_doctor = Doctor(
-                doctor_name=full_name,
-                specialization=None,
-                user_id=new_user.user_id
-            )
-            db.session.add(new_doctor)
-            db.session.commit()
-
-        # after everything is saved, send them to login page
         return redirect(url_for('login'))
 
-    # GET request → show blank registration page
+    # GET request
     return render_template('registration.html')
 
 # ROUTES FOR PATIENT
@@ -88,69 +74,84 @@ def patient_dashboard():
 
     patient = User.query.get(session["user_id"])
 
+    # Upcoming appointments
     upcoming = Appointment.query.filter(
         Appointment.patient_id == patient.user_id,
         Appointment.status == "Booked"
     ).all()
 
+    # Past appointments (the missing part)
+    past = Appointment.query.filter(
+        Appointment.patient_id == patient.user_id,
+        Appointment.status == "Completed"
+    ).all()
+
     return render_template(
         'patient_dashboard.html',
         patient=patient,
-        upcoming=upcoming
+        upcoming=upcoming,
+        past=past
     )
 
-#Patient's book ing appointments
-@app.route('/patient/book_appointment', methods=['GET', 'POST'])
-def book_appointment():
+
+#Patient's booking appointments
+@app.route('/book_appointment/<int:doctor_id>', methods=['GET', 'POST'])
+def book_appointment(doctor_id):
+    # Only patients can book appointments
     if 'user_id' not in session or session.get('role') != 'patient':
         return redirect(url_for('login'))
 
-    # support for pre-selected doctor (coming from doctor cards)
-    doctor_id_param = request.args.get('doctor_id')
-    selected_doctor = None
-    if doctor_id_param:
-        selected_doctor = Doctor.query.get(int(doctor_id_param))
+    doctor = Doctor.query.get_or_404(doctor_id)
 
-    doctors = Doctor.query.all()
+    # Fetch all available slots for this doctor
+    slots = DoctorAvailability.query.filter_by(
+        doctor_id=doctor_id
+    ).order_by(
+        DoctorAvailability.date,
+        DoctorAvailability.time_slot
+    ).all()
 
     if request.method == 'POST':
-        doctor_id = int(request.form.get('doctor_id'))
-        date = request.form.get('date')
-        date_actual = datetime.strptime(date,'%Y-%m-%d').date()
-        time = request.form.get('time')
+        slot_id = request.form.get('slot_id')
 
-        # prevent double booking
-        conflict = Appointment.query.filter_by(
-            doctor_id=doctor_id,
-            date=date_actual,
-            time=time,
-            status="Booked"
+        # Validate the selected slot
+        selected_slot = DoctorAvailability.query.filter_by(
+            id=slot_id,
+            doctor_id=doctor_id
         ).first()
 
-        if conflict:
-            flash("This time slot is already booked. Please choose another.", "danger")
+        if not selected_slot:
+            flash("The selected slot is no longer available.", "danger")
             return redirect(url_for('book_appointment', doctor_id=doctor_id))
 
-        # create appointment
+        # Convert date string to a proper date object
+        date_obj = datetime.strptime(selected_slot.date, "%Y-%m-%d").date()
+
+        # Create the appointment
         new_appt = Appointment(
             doctor_id=doctor_id,
             patient_id=session['user_id'],
-            date=date_actual,
-            time=time,
+            date=date_obj,
+            time=selected_slot.time_slot,
             status="Booked"
         )
 
         db.session.add(new_appt)
+
+        # Remove the availability slot (ensures it can't be booked again)
+        db.session.delete(selected_slot)
+
         db.session.commit()
 
-        flash("Appointment booked successfully!", "success")
+        flash("Appointment booked successfully.", "success")
         return redirect(url_for('patient_dashboard'))
 
     return render_template(
-        'book_appointment.html', 
-        doctors=doctors,
-        selected_doctor=selected_doctor
+        'book_appointment.html',
+        doctor=doctor,
+        slots=slots
     )
+
 
 @app.route("/patient/doctors")
 def view_doctors():
@@ -324,7 +325,7 @@ def patient_doctors():
 
 
 
-# ROUTES FOR DOCTORS ----------------------------------
+# ROUTES FOR DOCTORS -----------------------
  
 @app.route('/dashboard/doctor')
 def doctor_dashboard():
@@ -338,14 +339,22 @@ def doctor_dashboard():
 
 @app.route("/doctor/availability", methods=["GET", "POST"])
 def doctor_availability():
-    doctor_id = session.get("user_id")
+    # Ensure logged-in user is a doctor
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
+    # Get the actual doctor object using user_id
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+
+    if not doctor:
+        return "Doctor profile not found", 404
 
     if request.method == "POST":
         date = request.form["date"]
         time_slot = request.form["time_slot"]
 
         new_slot = DoctorAvailability(
-            doctor_id=doctor_id,
+            doctor_id=doctor.doctor_id,  # REAL doctor_id
             date=date,
             time_slot=time_slot
         )
@@ -355,7 +364,8 @@ def doctor_availability():
 
         return redirect(url_for("doctor_availability"))
 
-    slots = DoctorAvailability.query.filter_by(doctor_id=doctor_id).all()
+    # Fetch availability for the correct doctor
+    slots = DoctorAvailability.query.filter_by(doctor_id=doctor.doctor_id).all()
 
     return render_template("doctor_availability.html", slots=slots)
 
@@ -382,13 +392,12 @@ def update_specialization():
     doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
 
     if request.method == 'POST':
-        # get new specialization from the form
+        # getting new specialization from the form
         new_specialization = request.form.get('specialization')
         doctor.specialization = new_specialization
         db.session.commit()
         return redirect(url_for('doctor_dashboard'))
 
-    # GET → show the form with current specialization
     return render_template('update_specialization.html', doctor=doctor)
 
 #doctor can view all the appointments
@@ -409,40 +418,39 @@ def add_treatment(appointment_id):
     appointment = Appointment.query.get_or_404(appointment_id)
 
     if request.method == "POST":
-
-        diagnosis = request.form["diagnosis"]
-        prescription = request.form["prescriptions"]
-        notes = request.form["notes"]
+        diagnosis = request.form.get("diagnosis")
+        prescription = request.form.get("prescription")
+        notes = request.form.get("notes")
 
         new_treat = Treatment(
             appointment_id=appointment_id,
-            doctor_id=appointment.doctor_id,
-            patient_id=appointment.patient_id,
-            diagnosis=diagnosis,
-            prescription=prescription,
+            doctor_id=appointment.doctor_id,         
+            patient_id=appointment.patient_id,       
+            diagnosis=diagnosis,                    
+            prescription=prescription,               
             notes=notes
         )
 
-        # Update appointment status
+        db.session.add(new_treat)
+
+        # Mark appointment completed
         appointment.status = "Completed"
 
-        db.session.add(new_treat)
         db.session.commit()
 
         return redirect(url_for("doctor_dashboard"))
 
-    return render_template(
-        "add_treatment.html",
-        appointment=appointment
-    )
+    return render_template("add_treatment.html", appointment=appointment)
+
+
 
 @app.route("/doctor/patient_history/<int:patient_id>")
 def patient_history_doctor(patient_id):
 
-    # fetch patient info
+    # fetching patient info
     patient = User.query.get_or_404(patient_id)
 
-    # fetch all appointments + treatments
+    # fetching all appointments + treatments
     history = Treatment.query.filter_by(patient_id=patient_id).order_by(Treatment.date_given.desc()).all()
 
     return render_template("doctor_patient_history.html",
@@ -588,7 +596,7 @@ def delete_doctor(doctor_id):
         return redirect(url_for('login'))
 
     doctor = Doctor.query.get_or_404(doctor_id)
-    user = doctor.user   # linked user account
+    user = doctor.user   
 
     # delete doctor profile
     db.session.delete(doctor)
@@ -630,12 +638,12 @@ def admin_patients():
 
     q = request.args.get('q', '').strip()
 
-    # No search → show all
+    # No search - show all
     if not q:
         patients = User.query.filter_by(role='patient').all()
         return render_template('admin_patients.html', patients=patients, q=q)
 
-    # Case 1: Pure numeric search → ID only
+    # Case 1: Pure numeric search - ID only
     if q.isdigit():
         patients = User.query.filter_by(
             user_id=int(q),
@@ -643,7 +651,7 @@ def admin_patients():
         ).all()
         return render_template('admin_patients.html', patients=patients, q=q)
 
-    # Case 2: NON-numeric search → name + email search
+    # Case 2: NON-numeric search - name + email search
     patients = User.query.filter(
         (User.role == 'patient') &
         (
@@ -717,28 +725,27 @@ def blacklist_patient(patient_id):
 
 
 
-
-
 #Create tables
 with app.app_context():
     db.create_all()
     print("Database initialized successfully!")
 
-# Insert default admin
-with app.app_context():
-    admin = User.query.filter_by(role="admin").first()
-    if not admin:
-        new_admin = User(
-            full_name="Admin",
-            email_id="admin@hms.com",
-            password="admin123",
-            role="admin"
-        )
-        db.session.add(new_admin)
-        db.session.commit()
-        print("Default admin created!")
-    else:
-        print("Admin already exists.")
+# Inserting default admin
+# with app.app_context():
+#     admin = User.query.filter_by(role="admin").first()
+#     if not admin:
+#         new_admin = User(
+#             full_name="Admin",
+#             email_id="admin@hms.com",
+#             password="admin123",
+#             role="admin"
+#         )
+#         db.session.add(new_admin)
+#         db.session.commit()
+#         print("Default admin created!")
+#     else:
+#         print("Admin already exists.")
+
 
 # Print all users (for debug)
 with app.app_context():

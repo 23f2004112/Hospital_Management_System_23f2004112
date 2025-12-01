@@ -41,14 +41,13 @@ class Appointment(db.Model):
     time = db.Column(db.String(20))
     status = db.Column(db.String(20), default="booked")
     created_on = db.Column(db.DateTime, default=datetime.utcnow)
-    diagnosis = db.Column(db.Text)
-    prescription = db.Column(db.Text)
-    treatment_notes = db.Column(db.Text)
 
 
     # relationships
     doctor = db.relationship("Doctor", backref="appointments", lazy=True)
     patient = db.relationship("User", backref="patient_appointments", lazy=True)
+    treatment = db.relationship("Treatment", backref="appointment", uselist=False)
+
 
     def __repr__(self):
         return f"<Appointment {self.appointment_id}>"

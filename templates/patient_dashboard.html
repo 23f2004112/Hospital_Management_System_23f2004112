@@ -7,13 +7,9 @@
   <p class="text-{{ category }}">{{ message }}</p>
 {% endfor %}
 
-
 <a href="{{ url_for('patient_profile') }}" class="btn btn-outline-primary mb-3">
   Update Profile
 </a>
-
-
-
 
 <div class="row g-4">
 
@@ -29,7 +25,7 @@
     </div>
   </div>
 
-  <!-- Appointments -->
+  <!-- Upcoming Appointments -->
   <div class="col-lg-6">
     <div class="card shadow-sm">
       <div class="card-header"><strong>Upcoming Appointments</strong></div>
@@ -76,9 +72,6 @@
         <p class="text-muted">No upcoming appointments.</p>
         {% endif %}
 
-        <a class="btn btn-success mt-2" href="{{ url_for('book_appointment') }}">
-          Book Appointment
-        </a>
 
       </div>
     </div>
@@ -87,10 +80,67 @@
 </div>
 
 
-<a class="btn btn-outline-primary mt-2" href="{{ url_for('patient_doctors') }}">
+
+<!-- PAST APPOINTMENTS CARD -->
+<div class="card shadow-sm mt-4">
+  <div class="card-header"><strong>Past Appointments</strong></div>
+  <div class="card-body">
+
+    {% if past %}
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Doctor</th>
+          <th>Dept</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Status</th>
+          <th>Diagnosis</th>
+          <th>Prescription</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appt in past %}
+        <tr>
+          <td>{{ appt.doctor.doctor_name }}</td>
+          <td>{{ appt.doctor.specialization }}</td>
+          <td>{{ appt.date }}</td>
+          <td>{{ appt.time }}</td>
+          <td>{{ appt.status }}</td>
+
+          <!-- DIAGNOSIS -->
+          <td>
+            {% if appt.treatment %}
+              {{ appt.treatment.diagnosis }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+
+          <!-- PRESCRIPTION -->
+          <td>
+            {% if appt.treatment %}
+              {{ appt.treatment.prescription }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="text-muted">No past appointments.</p>
+    {% endif %}
+
+  </div>
+</div>
+
+
+
+<a class="btn btn-outline-primary mt-3" href="{{ url_for('patient_doctors') }}">
     View Doctors
 </a>
-
-
 
 {% endblock %}

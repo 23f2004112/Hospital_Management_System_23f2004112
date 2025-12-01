@@ -3,34 +3,21 @@
 
 <h3 class="mb-3">Find a Doctor</h3>
 
-<!-- Search + Filter -->
+<!-- Search -->
 <form method="GET" class="row g-3 mb-4">
-
-  <div class="col-md-4">
+  <div class="col-md-6">
     <input 
       type="text" 
       name="search" 
       class="form-control" 
-      placeholder="Search by doctor name" 
+      placeholder="Search by doctor name or specialization" 
       value="{{ search }}"
     >
   </div>
 
-  <div class="col-md-4">
-    <select name="specialization" class="form-select">
-      <option value="">All Specializations</option>
-      {% for dept in specializations %}
-      <option value="{{ dept }}" {% if dept == specialization %}selected{% endif %}>
-        {{ dept }}
-      </option>
-      {% endfor %}
-    </select>
-  </div>
-
-  <div class="col-md-4">
+  <div class="col-md-3">
     <button class="btn btn-primary w-100">Search</button>
   </div>
-
 </form>
 
 <!-- Doctors List -->
@@ -40,14 +27,18 @@
   <div class="col-md-4">
     <div class="card h-100 shadow-sm">
       <div class="card-body">
-        <h5 class="card-title">{{ doc.full_name }}</h5>
+
+        <h5 class="card-title">{{ doc.doctor_name }}</h5>
+
         <p class="text-muted mb-1">{{ doc.specialization }}</p>
-        <p class="mb-2">{{ doc.email }}</p>
+
+        <p class="mb-2">{{ doc.user.email_id }}</p>
 
         <a href="{{ url_for('book_appointment', doctor_id=doc.doctor_id) }}" 
            class="btn btn-success btn-sm">
           Book Appointment
         </a>
+
       </div>
     </div>
   </div>

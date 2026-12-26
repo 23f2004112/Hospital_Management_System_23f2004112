@@ -429,7 +429,15 @@ def doctor_appointments():
 
 @app.route("/add_treatment/<int:appointment_id>", methods=["GET", "POST"])
 def add_treatment(appointment_id):
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
     appointment = Appointment.query.get_or_404(appointment_id)
+
+    # Ensure doctor owns the appointment
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+    if appointment.doctor_id != doctor.doctor_id:
+        return "Unauthorized", 403
 
     if request.method == "POST":
         diagnosis = request.form.get("diagnosis")
@@ -460,6 +468,8 @@ def add_treatment(appointment_id):
 
 @app.route("/doctor/patient_history/<int:patient_id>")
 def patient_history_doctor(patient_id):
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
 
     # fetching patient info
     patient = User.query.get_or_404(patient_id)

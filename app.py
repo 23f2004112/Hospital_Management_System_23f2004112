@@ -172,8 +172,14 @@ def cancel_appointment(appt_id):
     if appt.patient_id != session['user_id']:
         return redirect(url_for('patient_dashboard'))
 
-    # update status
+    # only booked appointments can be cancelled
+    if appt.status != "Booked":
+        flash("Only booked appointments can be cancelled.", "danger")
+        return redirect(url_for('patient_dashboard'))
+
+    # update status and let others book the slot
     appt.status = "Cancelled"
+    reopen_slot(appt)
     db.session.commit()
 
     return redirect(url_for('patient_dashboard'))

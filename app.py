@@ -153,35 +153,6 @@ def book_appointment(doctor_id):
     )
 
 
-@app.route("/patient/doctors")
-def view_doctors():
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect(url_for("login"))
-
-    search = request.args.get("search", "").strip()
-    specialization = request.args.get("specialization", "").strip()
-
-    query = Doctor.query
-
-    if search:
-        query = query.filter(Doctor.full_name.ilike(f"%{search}%"))
-
-    if specialization:
-        query = query.filter(Doctor.specialization == specialization)
-
-    doctors = query.all()
-
-    # fetch all unique specializations for dropdown
-    specializations = [d.specialization for d in Doctor.query.distinct(Doctor.specialization).all()]
-
-    return render_template(
-        "patient_doctors.html",
-        doctors=doctors,
-        specializations=specializations,
-        search=search,
-        specialization=specialization,
-    )
-
 # patient cancel appointment    
 
 @app.route('/patient/cancel/<int:appt_id>')

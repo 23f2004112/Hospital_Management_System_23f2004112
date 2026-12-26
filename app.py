@@ -569,6 +569,18 @@ def delete_doctor(doctor_id):
     doctor = Doctor.query.get_or_404(doctor_id)
     user = doctor.user   
 
+    # appointments and treatments are patient records, so keep them
+    has_records = (
+        Appointment.query.filter_by(doctor_id=doctor_id).first() or
+        Treatment.query.filter_by(doctor_id=doctor_id).first()
+    )
+    if has_records:
+        flash("This doctor has appointment records and can't be deleted. Blacklist the doctor instead.", "danger")
+        return redirect(url_for('admin_dashboard'))
+
+    # delete the doctor's open slots
+    DoctorAvailability.query.filter_by(doctor_id=doctor_id).delete()
+
     # delete doctor profile
     db.session.delete(doctor)
 

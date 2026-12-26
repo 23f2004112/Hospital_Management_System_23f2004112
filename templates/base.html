@@ -38,9 +38,11 @@
         {% endif %}
 
         <!-- Logout (Visible for all logged-in users) -->
+        {% if session.get('user_id') %}
         <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('login') }}">Logout</a>
+          <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
         </li>
+        {% endif %}
 
       </ul>
     </div>

@@ -178,6 +178,26 @@ def cancel_appointment(appt_id):
 
     return redirect(url_for('patient_dashboard'))
 
+# put an appointment's slot back in the doctor's availability
+def reopen_slot(appt):
+    if appt.date < datetime.now().date():
+        return
+
+    date_str = appt.date.strftime("%Y-%m-%d")
+    existing = DoctorAvailability.query.filter_by(
+        doctor_id=appt.doctor_id,
+        date=date_str,
+        time_slot=appt.time
+    ).first()
+
+    if not existing:
+        db.session.add(DoctorAvailability(
+            doctor_id=appt.doctor_id,
+            date=date_str,
+            time_slot=appt.time
+        ))
+
+
 # reschedule appointments
 
 @app.route('/patient/reschedule/<int:appt_id>', methods=['GET', 'POST'])
@@ -191,32 +211,43 @@ def reschedule_appointment(appt_id):
     if appt.patient_id != session['user_id']:
         return redirect(url_for('patient_dashboard'))
 
-    if request.method == 'POST':
-        date_str = request.form.get('date')
-        new_date = datetime.strptime(date_str,'%Y-%m-%d').date()
-        new_time = request.form.get('time')
+    # Only booked appointments can be moved
+    if appt.status != "Booked":
+        flash("Only booked appointments can be rescheduled.", "danger")
+        return redirect(url_for('patient_dashboard'))
 
-        # prevent double booking
-        conflict = Appointment.query.filter_by(
-            doctor_id=appt.doctor_id,
-            date=new_date,
-            time=new_time,
-            status="Booked"
+    # Open slots of the same doctor
+    slots = DoctorAvailability.query.filter_by(
+        doctor_id=appt.doctor_id
+    ).order_by(
+        DoctorAvailability.date,
+        DoctorAvailability.time_slot
+    ).all()
+
+    if request.method == 'POST':
+        selected_slot = DoctorAvailability.query.filter_by(
+            id=request.form.get('slot_id'),
+            doctor_id=appt.doctor_id
         ).first()
 
-        if conflict:
+        if not selected_slot:
+            flash("The selected slot is no longer available.", "danger")
             return redirect(url_for('reschedule_appointment', appt_id=appt_id))
 
-        # update appointment
-        appt.date = new_date
-        appt.time = new_time
+        # give the old slot back, then take the new one
+        reopen_slot(appt)
+        appt.date = datetime.strptime(selected_slot.date, "%Y-%m-%d").date()
+        appt.time = selected_slot.time_slot
+        db.session.delete(selected_slot)
         db.session.commit()
 
+        flash("Appointment rescheduled successfully.", "success")
         return redirect(url_for('patient_dashboard'))
 
     return render_template(
         "reschedule_appointment.html",
-        appt=appt
+        appt=appt,
+        slots=slots
     )
 
 @app.route("/patient/<int:patient_id>/history")

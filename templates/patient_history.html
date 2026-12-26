@@ -12,7 +12,7 @@
       <th>Time</th>
       <th>Status</th>
       <th>Diagnosis</th>
-      <th>Treatment</th>
+      <th>Notes</th>
       <th>Prescription</th>
     </tr>
   </thead>
@@ -23,9 +23,9 @@
       <td>{{ appt.date }}</td>
       <td>{{ appt.time }}</td>
       <td>{{ appt.status }}</td>
-      <td>{{ appt.diagnosis if appt.diagnosis else "-" }}</td>
-      <td>{{ appt.treatment if appt.treatment else "-" }}</td>
-      <td>{{ appt.prescription if appt.prescription else "-" }}</td>
+      <td>{{ appt.treatment.diagnosis if appt.treatment else "-" }}</td>
+      <td>{{ appt.treatment.notes if appt.treatment and appt.treatment.notes else "-" }}</td>
+      <td>{{ appt.treatment.prescription if appt.treatment else "-" }}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -42,6 +42,12 @@ def login():
     return render_template('login.html')
 
 
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     # same route handles both showing the form and saving the data
@@ -153,35 +159,6 @@ def book_appointment(doctor_id):
     )
 
 
-@app.route("/patient/doctors")
-def view_doctors():
-    if "user_id" not in session or session.get("role") != "patient":
-        return redirect(url_for("login"))
-
-    search = request.args.get("search", "").strip()
-    specialization = request.args.get("specialization", "").strip()
-
-    query = Doctor.query
-
-    if search:
-        query = query.filter(Doctor.full_name.ilike(f"%{search}%"))
-
-    if specialization:
-        query = query.filter(Doctor.specialization == specialization)
-
-    doctors = query.all()
-
-    # fetch all unique specializations for dropdown
-    specializations = [d.specialization for d in Doctor.query.distinct(Doctor.specialization).all()]
-
-    return render_template(
-        "patient_doctors.html",
-        doctors=doctors,
-        specializations=specializations,
-        search=search,
-        specialization=specialization,
-    )
-
 # patient cancel appointment    
 
 @app.route('/patient/cancel/<int:appt_id>')
@@ -195,11 +172,37 @@ def cancel_appointment(appt_id):
     if appt.patient_id != session['user_id']:
         return redirect(url_for('patient_dashboard'))
 
-    # update status
+    # only booked appointments can be cancelled
+    if appt.status != "Booked":
+        flash("Only booked appointments can be cancelled.", "danger")
+        return redirect(url_for('patient_dashboard'))
+
+    # update status and let others book the slot
     appt.status = "Cancelled"
+    reopen_slot(appt)
     db.session.commit()
 
     return redirect(url_for('patient_dashboard'))
+
+# put an appointment's slot back in the doctor's availability
+def reopen_slot(appt):
+    if appt.date < datetime.now().date():
+        return
+
+    date_str = appt.date.strftime("%Y-%m-%d")
+    existing = DoctorAvailability.query.filter_by(
+        doctor_id=appt.doctor_id,
+        date=date_str,
+        time_slot=appt.time
+    ).first()
+
+    if not existing:
+        db.session.add(DoctorAvailability(
+            doctor_id=appt.doctor_id,
+            date=date_str,
+            time_slot=appt.time
+        ))
+
 
 # reschedule appointments
 
@@ -214,32 +217,43 @@ def reschedule_appointment(appt_id):
     if appt.patient_id != session['user_id']:
         return redirect(url_for('patient_dashboard'))
 
-    if request.method == 'POST':
-        date_str = request.form.get('date')
-        new_date = datetime.strptime(date_str,'%Y-%m-%d').date()
-        new_time = request.form.get('time')
+    # Only booked appointments can be moved
+    if appt.status != "Booked":
+        flash("Only booked appointments can be rescheduled.", "danger")
+        return redirect(url_for('patient_dashboard'))
 
-        # prevent double booking
-        conflict = Appointment.query.filter_by(
-            doctor_id=appt.doctor_id,
-            date=new_date,
-            time=new_time,
-            status="Booked"
+    # Open slots of the same doctor
+    slots = DoctorAvailability.query.filter_by(
+        doctor_id=appt.doctor_id
+    ).order_by(
+        DoctorAvailability.date,
+        DoctorAvailability.time_slot
+    ).all()
+
+    if request.method == 'POST':
+        selected_slot = DoctorAvailability.query.filter_by(
+            id=request.form.get('slot_id'),
+            doctor_id=appt.doctor_id
         ).first()
 
-        if conflict:
+        if not selected_slot:
+            flash("The selected slot is no longer available.", "danger")
             return redirect(url_for('reschedule_appointment', appt_id=appt_id))
 
-        # update appointment
-        appt.date = new_date
-        appt.time = new_time
+        # give the old slot back, then take the new one
+        reopen_slot(appt)
+        appt.date = datetime.strptime(selected_slot.date, "%Y-%m-%d").date()
+        appt.time = selected_slot.time_slot
+        db.session.delete(selected_slot)
         db.session.commit()
 
+        flash("Appointment rescheduled successfully.", "success")
         return redirect(url_for('patient_dashboard'))
 
     return render_template(
         "reschedule_appointment.html",
-        appt=appt
+        appt=appt,
+        slots=slots
     )
 
 @app.route("/patient/<int:patient_id>/history")
@@ -415,7 +429,15 @@ def doctor_appointments():
 
 @app.route("/add_treatment/<int:appointment_id>", methods=["GET", "POST"])
 def add_treatment(appointment_id):
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
+
     appointment = Appointment.query.get_or_404(appointment_id)
+
+    # Ensure doctor owns the appointment
+    doctor = Doctor.query.filter_by(user_id=session['user_id']).first()
+    if appointment.doctor_id != doctor.doctor_id:
+        return "Unauthorized", 403
 
     if request.method == "POST":
         diagnosis = request.form.get("diagnosis")
@@ -446,6 +468,8 @@ def add_treatment(appointment_id):
 
 @app.route("/doctor/patient_history/<int:patient_id>")
 def patient_history_doctor(patient_id):
+    if 'user_id' not in session or session.get('role') != 'doctor':
+        return redirect(url_for('login'))
 
     # fetching patient info
     patient = User.query.get_or_404(patient_id)
@@ -597,6 +621,18 @@ def delete_doctor(doctor_id):
 
     doctor = Doctor.query.get_or_404(doctor_id)
     user = doctor.user   
+
+    # appointments and treatments are patient records, so keep them
+    has_records = (
+        Appointment.query.filter_by(doctor_id=doctor_id).first() or
+        Treatment.query.filter_by(doctor_id=doctor_id).first()
+    )
+    if has_records:
+        flash("This doctor has appointment records and can't be deleted. Blacklist the doctor instead.", "danger")
+        return redirect(url_for('admin_dashboard'))
+
+    # delete the doctor's open slots
+    DoctorAvailability.query.filter_by(doctor_id=doctor_id).delete()
 
     # delete doctor profile
     db.session.delete(doctor)
